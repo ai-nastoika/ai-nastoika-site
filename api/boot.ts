@@ -32,6 +32,7 @@ import { env } from "./lib/env";
 import { JWT_SECRET } from "./lib/jwtSecret";
 import { checkRateLimit, getClientIp } from "./lib/rateLimit";
 import { eq, desc } from "drizzle-orm";
+import { injectBody, renderRecipeHtml, renderPlaceHtml, renderHomeHtml, renderRecipesCatalogHtml, renderBarmapHtml } from "./lib/seoHtml";
 import fs from "fs";
 import path from "path";
 import crypto from "crypto";
@@ -154,6 +155,26 @@ const KNOWN_PATHS = new Set([
 function absoluteUrl(u: string): string {
   if (/^https?:\/\//i.test(u)) return u;
   return `https://ai-nastoika.ru${u.startsWith("/") ? "" : "/"}${u}`;
+}
+
+// Текст для робота на страницах-списках: главная и каталог — ссылки на все
+// рецепты, барная карта — на одобренные заведения.
+async function injectListingBody(html: string, staticPath: string): Promise<string> {
+  if (staticPath !== "/" && staticPath !== "/recipes" && staticPath !== "/barmap") return html;
+  const db = getDb();
+  if (staticPath === "/barmap") {
+    const list = await db
+      .select({ slug: places.slug, name: places.name, city: places.city, address: places.address })
+      .from(places)
+      .where(eq(places.status, "approved"))
+      .orderBy(places.name);
+    return injectBody(html, renderBarmapHtml(list));
+  }
+  const list = await db
+    .select({ slug: recipes.slug, title: recipes.title, subtitle: recipes.subtitle, category: recipes.categoryLabel })
+    .from(recipes)
+    .orderBy(desc(recipes.createdAt));
+  return injectBody(html, staticPath === "/" ? renderHomeHtml(list) : renderRecipesCatalogHtml(list));
 }
 
 // Папка для загруженных картинок рецептов (вне dist — не удаляется при деплое)
@@ -1013,9 +1034,10 @@ app.get("*", async (c) => {
         const image = absoluteUrl(recipe.heroImage || "/og-image.jpg");
 
         const ingredients = await db
-          .select({ name: recipeIngredients.name, amount: recipeIngredients.amount })
+          .select({ name: recipeIngredients.name, amount: recipeIngredients.amount, note: recipeIngredients.note })
           .from(recipeIngredients)
-          .where(eq(recipeIngredients.recipeId, recipe.id));
+          .where(eq(recipeIngredients.recipeId, recipe.id))
+          .orderBy(recipeIngredients.sortOrder, recipeIngredients.id);
         const steps = await db
           .select({ stepNum: recipeSteps.stepNum, title: recipeSteps.title, text: recipeSteps.text })
           .from(recipeSteps)
@@ -1060,7 +1082,28 @@ app.get("*", async (c) => {
             : {}),
         };
 
-        return c.html(injectMeta(file, { title, description, url, image }, jsonLd));
+        const body = renderRecipeHtml({
+          title: recipe.title,
+          subtitle: recipe.subtitle,
+          category: recipe.categoryLabel || recipe.category,
+          abv: recipe.abv,
+          time: recipe.time,
+          difficulty: recipe.difficulty,
+          origin: recipe.origin,
+          year: recipe.year,
+          historyTitle: recipe.historyTitle,
+          historyText: recipe.historyText,
+          tastingColor: recipe.tastingColor,
+          tastingDescription: recipe.tastingDescription,
+          tastingPairing: recipe.tastingPairing,
+          tastingTemp: recipe.tastingTemp,
+          tastingGlass: recipe.tastingGlass,
+          tips: recipe.tips,
+          authorName: recipe.authorName,
+          ingredients,
+          steps,
+        });
+        return c.html(injectBody(injectMeta(file, { title, description, url, image }, jsonLd), body));
       }
       notFound = true; // такого рецепта нет в базе
     }
@@ -1073,7 +1116,9 @@ app.get("*", async (c) => {
         const description = (place.description || `${place.name} — заведение с настойками и наливками в барной карте «Ай, настойка!».`).slice(0, 300);
         const url = `https://ai-nastoika.ru/place/${place.slug}`;
         const image = absoluteUrl(place.image || "/og-image.jpg");
-        return c.html(injectMeta(file, { title, description, url, image }));
+        const meta = injectMeta(file, { title, description, url, image });
+        // Текст страницы отдаём роботу только для одобренных заведений.
+        return c.html(place.status === "approved" ? injectBody(meta, renderPlaceHtml(place)) : meta);
       }
       notFound = true; // такого заведения нет в базе
     }
@@ -1084,14 +1129,20 @@ app.get("*", async (c) => {
     if (!recipeMatch && !placeMatch && !KNOWN_PATHS.has(staticPath)) notFound = true;
     const staticMeta = STATIC_PAGE_META[staticPath];
     if (staticMeta) {
-      return c.html(
-        injectMeta(file, {
-          title: staticMeta.title,
-          description: staticMeta.description,
-          url: `https://ai-nastoika.ru${staticPath === "/" ? "/" : staticPath}`,
-          image: "https://ai-nastoika.ru/og-image.jpg",
-        })
-      );
+      let page = injectMeta(file, {
+        title: staticMeta.title,
+        description: staticMeta.description,
+        url: `https://ai-nastoika.ru${staticPath === "/" ? "/" : staticPath}`,
+        image: "https://ai-nastoika.ru/og-image.jpg",
+      });
+      // Текст для робота (список рецептов/заведений). Сбой базы здесь не должен
+      // лишать страницу уже подготовленных мета-тегов.
+      try {
+        page = await injectListingBody(page, staticPath);
+      } catch (err) {
+        console.error("[seo-body] не удалось собрать текст страницы:", staticPath, err);
+      }
+      return c.html(page);
     }
   } catch (err) {
     console.error("[meta-injection] не удалось обогатить мета-теги, отдаю страницу как есть:", err);
