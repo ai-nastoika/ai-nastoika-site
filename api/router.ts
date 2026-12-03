@@ -9,6 +9,7 @@ import { comments, commentLikes, feedback, transactions, users as usersFull, pla
 import { sendEmail } from "./lib/email";
 import crypto from "crypto";
 import { checkRateLimit, getClientIp } from "./lib/rateLimit";
+import { getEmailValidationError } from "./lib/emailDomains";
 import { TRPCError } from "@trpc/server";
 import { getDb } from "./queries/connection";
 import { labelTemplateRouter } from "./labelTemplateRouter";
@@ -62,6 +63,10 @@ export const appRouter = router({
         if (!rl.allowed) {
           throw new TRPCError({ code: "TOO_MANY_REQUESTS", message: `Слишком много регистраций подряд. Попробуйте через ${Math.ceil(rl.retryAfterSec / 60)} мин.` });
         }
+
+        // Регистрация только с российской почтой (ФЗ от 01.01.2025).
+        const emailError = getEmailValidationError(input.email.trim());
+        if (emailError) throw new TRPCError({ code: "BAD_REQUEST", message: emailError });
 
         const existing = await db.select().from(users).where(eq(users.email, input.email));
         if (existing.length > 0) throw new Error("Email already registered");
