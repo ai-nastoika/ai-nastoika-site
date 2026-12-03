@@ -6,6 +6,7 @@ import { useAuth } from "@/hooks/useAuth";
 import CommentSection from "../components/CommentSection";
 import { ShotGlassCompact } from "../components/ShotGlassRating";
 import RecipeAiConsult from "./RecipeAiConsult";
+import RecipeShare from "../components/RecipeShare";
 import {
   ArrowLeft, Clock, Star, Wine, ChefHat, BookOpen, Lightbulb,
   FlaskConical, Heart, Share2, Printer, Thermometer, GlassWater, Check, Timer, UserCircle2,
@@ -444,6 +445,9 @@ export default function RecipeDetail() {
             </div>
           </section>
         )}
+
+        {/* --- Поделиться: кнопка + QR в мини-окне, QR в печати --- */}
+        <RecipeShare title={recipe.title} slug={recipe.slug} />
 
         {/* --- Предложено пользователем — если у рецепта указан автор --- */}
         {recipe.authorName && (
