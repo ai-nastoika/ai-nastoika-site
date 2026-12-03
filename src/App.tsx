@@ -21,6 +21,7 @@ import ChunkErrorBoundary from "./components/ChunkErrorBoundary";
 /* Lazy-loaded pages — code splitting for faster initial load */
 const ToolsPage = lazy(() => import("./sections/ToolsPage"));
 const RecipesPage = lazy(() => import("./sections/RecipesPage"));
+const NotFoundPage = lazy(() => import("./sections/NotFoundPage"));
 const RecipeDetail = lazy(() => import("./sections/RecipeDetail"));
 const PlaceDetail = lazy(() => import("./sections/PlaceDetail"));
 const ProfilePage = lazy(() => import("./sections/ProfilePage"));
@@ -140,6 +141,7 @@ const router = createBrowserRouter([
       { path: "/label/generate", element: <Suspense fallback={<PageLoader />}><LabelGeneratorPage /></Suspense> },
       { path: "/login", element: <Suspense fallback={<PageLoader />}><LoginPage /></Suspense> },
       { path: "/reset-password", element: <Suspense fallback={<PageLoader />}><LoginPage /></Suspense> },
+      { path: "*", element: <Suspense fallback={<PageLoader />}><NotFoundPage /></Suspense> },
     ],
   },
 ]);

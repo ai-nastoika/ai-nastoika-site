@@ -90,6 +90,10 @@ function injectMeta(
 // Заголовки и описания статичных разделов (рецепты и заведения
 // обрабатываются отдельно — по данным из БД).
 const STATIC_PAGE_META: Record<string, { title: string; description: string }> = {
+  "/": {
+    title: "Ай, настойка! — домашние настойки: рецепты, этикетки и карта баров",
+    description: "Рецепты домашних настоек и наливок, калькуляторы крепости и вкуса, конструктор этикеток на бутылку и карта баров, где подают настойки.",
+  },
   "/recipes": {
     title: "Рецепты домашних настоек и наливок — Ай, настойка!",
     description: "Каталог проверенных рецептов домашних настоек и наливок: ягодные, травяные, пряные и ореховые. Ингредиенты, сроки настаивания и пошаговые инструкции.",
@@ -135,6 +139,22 @@ const STATIC_PAGE_META: Record<string, { title: string; description: string }> =
     description: "Условия оказания платных услуг на сайте «Ай, настойка!».",
   },
 };
+
+// Адреса, которые реально существуют в приложении (см. src/App.tsx). Всё
+// остальное — 404: иначе поисковик видит бесконечное число «страниц» с кодом 200.
+// /recipe/:slug и /place/:slug проверяются отдельно — по базе.
+const KNOWN_PATHS = new Set([
+  "/", "/recipes", "/tools", "/barmap", "/vinokur", "/rules", "/privacy", "/offer", "/about",
+  "/profile", "/feedback", "/admin", "/tools/parse-recipe", "/tools/parse-place",
+  "/label", "/label/generate", "/login", "/reset-password",
+]);
+
+// og:image и JSON-LD требуют абсолютный адрес; в базе картинки бывают и
+// относительными (/uploads/...).
+function absoluteUrl(u: string): string {
+  if (/^https?:\/\//i.test(u)) return u;
+  return `https://ai-nastoika.ru${u.startsWith("/") ? "" : "/"}${u}`;
+}
 
 // Папка для загруженных картинок рецептов (вне dist — не удаляется при деплое)
 const uploadsDir = path.resolve(__dirname, "..", "uploads", "recipes");
@@ -776,7 +796,21 @@ app.post("/api/webhooks/yookassa", async (c) => {
 // ─── robots.txt и sitemap.xml — для индексации поисковиками ───
 app.get("/robots.txt", (c) => {
   return c.text(
-    ["User-agent: *", "Allow: /", "", "Sitemap: https://ai-nastoika.ru/sitemap.xml"].join("\n"),
+    [
+      "User-agent: *",
+      "Allow: /",
+      // Служебные разделы — не для поиска.
+      "Disallow: /admin",
+      "Disallow: /profile",
+      "Disallow: /login",
+      "Disallow: /reset-password",
+      "Disallow: /tools/parse-",
+      "Disallow: /api/",
+      // Яндекс: ?start=1 (кнопка «Поставить настойку») — тот же рецепт, не дубль.
+      "Clean-param: start /recipe/",
+      "",
+      "Sitemap: https://ai-nastoika.ru/sitemap.xml",
+    ].join("\n"),
     200,
     { "Content-Type": "text/plain; charset=utf-8" }
   );
@@ -964,6 +998,7 @@ app.get("*", async (c) => {
   // разберётся на клиенте), а не 500-ю ошибку. Раньше здесь был один общий
   // try/catch на весь блок, и сбой похода в БД полностью ронял страницу —
   // нашли на смоук-тесте перед деплоем.
+  let notFound = false;
   try {
     const recipeMatch = c.req.path.match(/^\/recipe\/([^/]+)\/?$/);
     const placeMatch = c.req.path.match(/^\/place\/([^/]+)\/?$/);
@@ -975,7 +1010,7 @@ app.get("*", async (c) => {
         const title = `${recipe.title} — рецепт домашней настойки | Ай, настойка!`;
         const description = (recipe.subtitle || `Рецепт настойки «${recipe.title}» с пошаговой инструкцией и советами.`).slice(0, 300);
         const url = `https://ai-nastoika.ru/recipe/${recipe.slug}`;
-        const image = recipe.heroImage || "https://ai-nastoika.ru/og-image.jpg";
+        const image = absoluteUrl(recipe.heroImage || "/og-image.jpg");
 
         const ingredients = await db
           .select({ name: recipeIngredients.name, amount: recipeIngredients.amount })
@@ -993,7 +1028,7 @@ app.get("*", async (c) => {
           "@type": "Recipe",
           name: recipe.title,
           description,
-          image: image.startsWith("http") ? image : `https://ai-nastoika.ru${image}`,
+          image,
           recipeCategory: recipe.categoryLabel || recipe.category,
           // Все рецепты сайта — русская традиция домашнего настаивания, это
           // верно для 100% каталога, а не догадка под конкретный рецепт.
@@ -1008,7 +1043,7 @@ app.get("*", async (c) => {
             "@type": "HowToStep",
             name: s.title || `Шаг ${s.stepNum}`,
             text: s.text,
-            image: image.startsWith("http") ? image : `https://ai-nastoika.ru${image}`,
+            image,
             url: `${url}#step-${s.stepNum}`,
           })),
           recipeIngredient: ingredients.map((i) => `${i.name}${i.amount ? ` — ${i.amount}` : ""}`),
@@ -1027,6 +1062,7 @@ app.get("*", async (c) => {
 
         return c.html(injectMeta(file, { title, description, url, image }, jsonLd));
       }
+      notFound = true; // такого рецепта нет в базе
     }
 
     if (placeMatch) {
@@ -1036,14 +1072,16 @@ app.get("*", async (c) => {
         const title = `${place.name} — бар с настойками${place.city ? `, ${place.city}` : ""} | Ай, настойка!`;
         const description = (place.description || `${place.name} — заведение с настойками и наливками в барной карте «Ай, настойка!».`).slice(0, 300);
         const url = `https://ai-nastoika.ru/place/${place.slug}`;
-        const image = place.image || "https://ai-nastoika.ru/og-image.jpg";
+        const image = absoluteUrl(place.image || "/og-image.jpg");
         return c.html(injectMeta(file, { title, description, url, image }));
       }
+      notFound = true; // такого заведения нет в базе
     }
 
     // Статичные разделы сайта — свои title/description для поисковиков и
     // превью в мессенджерах. Ключ — путь без завершающего слэша.
     const staticPath = c.req.path.replace(/\/+$/, "") || "/";
+    if (!recipeMatch && !placeMatch && !KNOWN_PATHS.has(staticPath)) notFound = true;
     const staticMeta = STATIC_PAGE_META[staticPath];
     if (staticMeta) {
       return c.html(
@@ -1057,6 +1095,16 @@ app.get("*", async (c) => {
     }
   } catch (err) {
     console.error("[meta-injection] не удалось обогатить мета-теги, отдаю страницу как есть:", err);
+    notFound = false; // сбой базы — не объявляем страницу несуществующей
+  }
+
+  // Несуществующий адрес: то же приложение (покажет страницу «не найдено»),
+  // но с кодом 404, чтобы поисковик не индексировал мусорные адреса.
+  if (notFound) {
+    return c.html(
+      file.replace("</head>", '<meta name="robots" content="noindex" /></head>'),
+      404
+    );
   }
 
   return c.html(file);
