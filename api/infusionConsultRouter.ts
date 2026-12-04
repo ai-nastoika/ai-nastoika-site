@@ -8,8 +8,7 @@ import { chargeAiRequest, getAiAccessState, logAiUsage, refundAiRequest } from "
 import { callChatCompletion } from "./lib/aiClient";
 import { saveConversationTurn, getLatestConversation } from "./lib/aiConversations";
 
-/* Тарификация общая с recipeConsult (см. api/lib/aiAccess.ts): 5 бесплатных
-   запросов на аккаунт, дальше — 2 ₽ за запрос с баланса. requestType отдельный,
+/* Тарификация общая с recipeConsult (см. api/lib/aiAccess.ts): советы бесплатны, не более 20 в сутки. requestType отдельный,
    чтобы в истории/статистике было видно, откуда пришёл запрос.
    ВАЖНО: колонка ai_usage.request_type — varchar(20), значение должно влезать. */
 const REQUEST_TYPE = "infusion_consult";
@@ -92,7 +91,7 @@ export const infusionConsultRouter = createRouter({
     .mutation(async ({ input, ctx }) => {
       const db = getDb();
 
-      // Списываем бесплатный запрос или 2 ₽ с баланса ДО обращения к ИИ.
+      // Проверяем суточный лимит советов ДО обращения к ИИ.
       // Бросает TRPCError('FORBIDDEN'), если ни бесплатных, ни денег не осталось.
       const charge = await chargeAiRequest(ctx.user.id);
 

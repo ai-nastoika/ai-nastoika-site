@@ -2,7 +2,7 @@ import { useState, useRef, useEffect } from "react";
 import { Link } from "react-router";
 import { trpc } from "@/providers/trpc";
 import { useAuth } from "@/hooks/useAuth";
-import { Sparkles, Send, MessageCircleQuestion, Wallet } from "lucide-react";
+import { Sparkles, Send, MessageCircleQuestion } from "lucide-react";
 import BottleThinkingIndicator from "@/components/BottleThinkingIndicator";
 import { AiHonestNote, AiActionNote, AiPreviewCta, ANSWER_LABEL, PREVIEW_LABEL } from "@/components/AiHints";
 
@@ -214,9 +214,9 @@ export default function RecipeAiConsult({ recipeId }: { recipeId: number }) {
             )}
             <span className="text-xs flex items-center gap-1" style={{ color: "var(--text-muted)", fontFamily: "var(--font-body)" }}>
               {limitInfo.freeRequestsLeft > 0 ? (
-                <>Бесплатных советов осталось: {limitInfo.freeRequestsLeft} из 5</>
+                <>Советов на сегодня осталось: {limitInfo.freeRequestsLeft} из {limitInfo.dailyLimit}</>
               ) : (
-                <><Wallet size={12} /> Баланс: {balanceRub} ₽ · {costRub} ₽ за совет</>
+                <>Лимит на сегодня исчерпан — загляните завтра</>
               )}
             </span>
           </div>
@@ -290,10 +290,7 @@ export default function RecipeAiConsult({ recipeId }: { recipeId: number }) {
 
       {limitReached ? (
         <div className="text-sm text-center py-2" style={{ color: "var(--text-muted)", fontFamily: "var(--font-body)" }}>
-          Бесплатные советы закончились, а на балансе не хватает {costRub} ₽ на новый.{" "}
-          <Link to="/profile?tab=history" className="underline font-medium" style={{ color: "var(--accent)" }}>
-            Пополнить баланс
-          </Link>
+          Лимит советов на сегодня исчерпан (не больше {limitInfo?.dailyLimit ?? 20} в сутки). Загляните завтра.
         </div>
       ) : (
         <div className="flex gap-2">

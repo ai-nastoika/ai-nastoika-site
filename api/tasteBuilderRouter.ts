@@ -105,7 +105,7 @@ export const tasteBuilderRouter = createRouter({
   generate: authedQuery
     .input(formulaInput)
     .mutation(async ({ input, ctx }) => {
-      // Списываем бесплатный запрос или 2 ₽ с баланса ДО обращения к ИИ.
+      // Проверяем суточный лимит советов ДО обращения к ИИ.
       const charge = await chargeAiRequest(ctx.user.id);
 
       const formulaText = buildFormulaText(input);

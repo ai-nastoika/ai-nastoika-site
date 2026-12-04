@@ -5,7 +5,7 @@ import { callChatCompletion } from "./lib/aiClient";
 import { saveConversationTurn } from "./lib/aiConversations";
 
 /* Тарификация общая с остальными ИИ-фичами (см. api/lib/aiAccess.ts):
-   5 бесплатных запросов на аккаунт, дальше — 2 ₽ за запрос с баланса.
+   советы бесплатны, не более 20 в сутки.
    ai_usage.request_type — varchar(20), значение ниже (15 симв.) укладывается. */
 const REQUEST_TYPE = "abv_ai_estimate";
 
@@ -59,7 +59,7 @@ export const abvEstimatorRouter = createRouter({
       })
     )
     .mutation(async ({ input, ctx }) => {
-      // Списываем бесплатный запрос или 2 ₽ с баланса ДО обращения к ИИ.
+      // Проверяем суточный лимит советов ДО обращения к ИИ.
       const charge = await chargeAiRequest(ctx.user.id);
 
       const userMessage = `База: ${input.baseVolumeMl} мл, крепость базы ${input.baseAbv}% (уже посчитана точно по формуле).

@@ -27,8 +27,6 @@ export function AiHonestNote({ className = "" }: { className?: string }) {
 export function AiActionNote({
   isLoggedIn,
   freeLeft,
-  costRub,
-  balanceRub,
   className = "",
 }: {
   isLoggedIn: boolean;
@@ -45,9 +43,7 @@ export function AiActionNote({
   } else if (freeLeft > 0) {
     text = "Это бесплатный совет. Ответ придёт в течение полминуты.";
   } else {
-    text = `Спишется ${costRub ?? 2} ₽ с вашего баланса${
-      balanceRub !== undefined ? ` (сейчас на нём ${balanceRub} ₽)` : ""
-    }. Ответ придёт в течение полминуты.`;
+    text = "Лимит советов на сегодня исчерпан — загляните завтра.";
   }
   return (
     <p
@@ -71,7 +67,7 @@ export function AiPreviewCta({ whatIsInside }: { whatIsInside: string }) {
         className="text-base mb-3"
         style={{ color: "var(--text-primary)", fontFamily: "var(--font-body)", lineHeight: 1.7 }}
       >
-        Это краткий ответ. В полном — {whatIsInside}. Первые 5 полных советов бесплатны.
+        Это краткий ответ. В полном — {whatIsInside}. После бесплатной регистрации полные советы бесплатны.
       </p>
       <div className="flex items-center gap-4 flex-wrap">
         <Link

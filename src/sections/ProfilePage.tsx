@@ -822,18 +822,18 @@ export default function ProfilePage() {
               </div>
               <div className="flex items-center justify-between">
                 <span className="text-base" style={{ color: "var(--text-muted)", fontFamily: "var(--font-body)" }}>
-                  {userData.freeRequestsLeft > 0 ? "Бесплатных советов осталось" : `Цена совета после бесплатных`}
+                  Советов на сегодня осталось
                 </span>
                 <span className="text-base font-medium" style={{ color: "var(--text-primary)", fontFamily: "var(--font-body)" }}>
-                  {userData.freeRequestsLeft > 0 ? `${userData.freeRequestsLeft} из 5` : `${userData.costRub} ₽`}
+                  {userData.freeRequestsLeft} из {balanceData?.dailyLimit ?? 20}
                 </span>
               </div>
-              {userData.freeRequestsLeft === 0 && userData.balance < userData.costRub && (
+              {balanceData && userData.freeRequestsLeft === 0 && (
                 <div
                   className="mt-4 rounded-lg px-4 py-3 text-base"
                   style={{ background: "#fef3c7", color: "#92400e", fontFamily: "var(--font-body)" }}
                 >
-                  Бесплатные советы закончились, а на балансе не хватает на новый ({userData.costRub} ₽). Пополните баланс ниже, чтобы продолжить получать советы.
+                  Лимит советов на сегодня исчерпан. Загляните завтра — лимит обновляется в течение суток.
                 </div>
               )}
             </div>

@@ -14,8 +14,7 @@ import { assertPreviewAllowed, PREVIEW_RULES, runPreview } from "./lib/aiPreview
    см. api/tasteBuilderRouter.ts.
 
    Тарификация общая с recipeConsult/infusionConsult (см. api/lib/aiAccess.ts):
-   5 бесплатных запросов на аккаунт (разово, при регистрации), дальше — 2 ₽ за
-   запрос с баланса. Неавторизованным недоступно вообще — проверяется на уровне
+   советы бесплатны, не более 20 в сутки. Неавторизованным недоступно вообще — проверяется на уровне
    authedQuery. requestType отдельный, чтобы в истории было видно источник запроса.
    ai_usage.request_type — varchar(20), значение ниже (16 симв.) укладывается. */
 const REQUEST_TYPE = "taste_calculator";
@@ -102,7 +101,7 @@ export const tasteCalculatorRouter = createRouter({
       })
     )
     .mutation(async ({ input, ctx }) => {
-      // Списываем бесплатный запрос или 2 ₽ с баланса ДО обращения к ИИ.
+      // Проверяем суточный лимит советов ДО обращения к ИИ.
       // Бросает TRPCError('FORBIDDEN'), если ни бесплатных, ни денег не осталось.
       const charge = await chargeAiRequest(ctx.user.id);
 

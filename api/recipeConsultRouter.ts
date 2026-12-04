@@ -9,8 +9,7 @@ import { saveConversationTurn, getLatestConversation } from "./lib/aiConversatio
 import { findSimilarRecipesByProfile, formatRecipesForPrompt } from "./lib/recipeRetrieval";
 import { assertPreviewAllowed, PREVIEW_RULES, runPreview } from "./lib/aiPreview";
 
-/* Тарификация: 5 бесплатных запросов на аккаунт (разово), дальше — 2 ₽ за
-   запрос с баланса. Вся логика списания — в api/lib/aiAccess.ts, общая
+/* Тарификация: советы бесплатны, не более 20 в сутки. Вся логика списания — в api/lib/aiAccess.ts, общая
    для recipeConsult и infusionConsult. */
 const REQUEST_TYPE = "recipe_consultation";
 
@@ -101,7 +100,7 @@ export const recipeConsultRouter = createRouter({
     .mutation(async ({ input, ctx }) => {
       const db = getDb();
 
-      // Списываем бесплатный запрос или 2 ₽ с баланса ДО обращения к ИИ.
+      // Проверяем суточный лимит советов ДО обращения к ИИ.
       // Бросает TRPCError('FORBIDDEN'), если ни бесплатных, ни денег не осталось.
       const charge = await chargeAiRequest(ctx.user.id);
 

@@ -1004,7 +1004,12 @@ app.get("*", async (c) => {
     const xff = c.req.header("x-forwarded-for");
     const ip = xff ? xff.split(",")[0].trim() : (c.req.header("x-real-ip") || null);
     const ua = c.req.header("user-agent") || null;
-    void recordVisit(ip, ua);
+    // Считаем только похожее на человека: браузер всегда шлёт Accept-Language,
+    // а сканеры уязвимостей и скрипты — как правило, нет; и только реальные
+    // страницы сайта (бот, дёргающий /wp-login.php, посетителем не является).
+    const pth = c.req.path.replace(/\/+$/, "") || "/";
+    const realPage = KNOWN_PATHS.has(pth) || /^\/(recipe|place)\/[^/]+$/.test(pth);
+    if (realPage && c.req.header("accept-language")) void recordVisit(ip, ua);
   }
 
   let file: string;

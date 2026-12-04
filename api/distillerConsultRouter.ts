@@ -5,7 +5,7 @@ import { callChatCompletion, type ChatMessage } from "./lib/aiClient";
 import { saveConversationTurn, getLatestConversation } from "./lib/aiConversations";
 
 /* Тарификация общая с остальными ИИ-фичами сайта (см. api/lib/aiAccess.ts):
-   5 бесплатных запросов на аккаунт, дальше — 2 ₽ за запрос с баланса.
+   советы бесплатны, не более 20 в сутки.
    Три советника (брага/первый перегон/второй перегон) — общий пул лимита,
    но раздельная история диалогов (свой requestType на каждый этап), чтобы
    в ЛК и при восстановлении на странице они не путались друг с другом. */
@@ -76,7 +76,7 @@ export const distillerConsultRouter = createRouter({
     .mutation(async ({ input, ctx }) => {
       const requestType = requestTypeFor(input.stage);
 
-      // Списываем бесплатный запрос или 2 ₽ с баланса ДО обращения к ИИ.
+      // Проверяем суточный лимит советов ДО обращения к ИИ.
       const charge = await chargeAiRequest(ctx.user.id);
 
       const messages: ChatMessage[] = [

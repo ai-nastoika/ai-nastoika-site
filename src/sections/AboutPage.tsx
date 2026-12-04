@@ -267,7 +267,7 @@ export default function AboutPage() {
             style={{ color: "var(--text-secondary)", fontFamily: "var(--font-body)", lineHeight: 1.7 }}
           >
             Регистрация занимает 30 секунд. После неё открывается доступ ко всем рецептам,
-            история советов и 5 бесплатных советов в подарок.
+            история советов и бесплатные полные советы ИИ.
           </p>
           <div className="flex flex-wrap justify-center gap-4">
             <Link

@@ -249,7 +249,7 @@ export default function LabelIntroPage() {
           </h2>
           <p className="text-base mb-8" style={{ color: "var(--text-secondary)", fontFamily: "var(--font-body)", lineHeight: 1.7 }}>
             Опишите желаемый стиль, при желании загрузите фото, впишите текст — и получите готовую
-            этикетку. Спишется 10 ₽ с баланса личного кабинета.
+            этикетку. Первая этикетка — бесплатно, дальше 10 ₽ с баланса личного кабинета.
           </p>
           <Link
             to="/label/generate"

@@ -311,6 +311,7 @@ export default function LabelGeneratorPage() {
   const balanceRub = limitInfo ? limitInfo.balanceKopecks / 100 : 0;
   const costRub = limitInfo ? limitInfo.costKopecks / 100 : 10;
   const limitReached = limitInfo ? !limitInfo.allowed : false;
+  const firstFree = limitInfo?.firstFree ?? false; // первая этикетка — подарок
 
   const activeOrientation = ORIENTATION_OPTIONS.find((o) => o.k === (sourceMode === "photo" ? photoOrientation : orientation))!;
 
@@ -787,14 +788,18 @@ export default function LabelGeneratorPage() {
                   </h3>
                   {limitInfo && (
                     <span className="text-xs flex items-center gap-1" style={{ color: "var(--text-muted)", fontFamily: "var(--font-body)" }}>
-                      <Wallet size={12} /> Баланс: {balanceRub} ₽ · {costRub} ₽ за этикетку
+                      {firstFree ? (
+                        <>Первая этикетка — бесплатно</>
+                      ) : (
+                        <><Wallet size={12} /> Баланс: {balanceRub} ₽ · {costRub} ₽ за этикетку</>
+                      )}
                     </span>
                   )}
                 </div>
 
                 {limitReached ? (
                   <div className="text-sm mb-4" style={{ color: "var(--text-muted)", fontFamily: "var(--font-body)" }}>
-                    На балансе меньше {costRub} ₽. Рисование этикетки платное с первого раза и стоит дороже обычного совета.{" "}
+                    Первая этикетка была бесплатной, дальше — {costRub} ₽ за этикетку, а на балансе меньше.{" "}
                     <Link to="/profile?tab=history" className="underline font-medium" style={{ color: "var(--accent)" }}>
                       Пополнить баланс
                     </Link>
@@ -807,7 +812,7 @@ export default function LabelGeneratorPage() {
                     style={{ background: "var(--accent)", fontFamily: "var(--font-body)" }}
                   >
                     {photoGenerating ? <Loader2 size={22} className="animate-spin" /> : <Sparkles size={22} />}
-                    {photoGenerating ? "Обрабатываю фото..." : `Нарисовать этикетку (${costRub} ₽)`}
+                    {photoGenerating ? "Обрабатываю фото..." : `Нарисовать этикетку (${firstFree ? "бесплатно" : `${costRub} ₽`})`}
                   </button>
                 ) : (
                   <button
@@ -817,13 +822,14 @@ export default function LabelGeneratorPage() {
                     style={{ background: "var(--accent)", fontFamily: "var(--font-body)" }}
                   >
                     <Sparkles size={22} />
-                    {generate.isPending ? "Рисую..." : `Нарисовать этикетку (${costRub} ₽)`}
+                    {generate.isPending ? "Рисую..." : `Нарисовать этикетку (${firstFree ? "бесплатно" : `${costRub} ₽`})`}
                   </button>
                 )}
                 {!limitReached && (
                   <p className="text-sm mt-2" style={{ color: "var(--text-muted)", fontFamily: "var(--font-body)", lineHeight: 1.5 }}>
-                    Спишется {costRub} ₽ с вашего баланса. Этикетка рисуется дольше обычного ответа — не закрывайте страницу.
-                    Если не получится, деньги вернутся.
+                    {firstFree ? "Первая этикетка — подарок, с баланса ничего не спишется." : `Спишется ${costRub} ₽ с вашего баланса.`}{" "}
+                    Этикетка рисуется дольше обычного ответа — не закрывайте страницу.
+                    {firstFree ? "" : " Если не получится, деньги вернутся."}
                   </p>
                 )}
                 {sourceMode === "scratch" && !labelTitle.trim() && !limitReached && (

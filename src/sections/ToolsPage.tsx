@@ -13,7 +13,6 @@ import {
   Minus,
   RotateCcw,
   LogIn,
-  Wallet,
   AlertTriangle,
   X,
   Compass,
@@ -24,7 +23,7 @@ import {
    текст). Основной калькулятор теперь кнопочный, см. TasteBuilder ниже —
    этот сервис оставлен вторым, для случаев, которые не покрыть кнопками.
    Требует логина — тарификация общая с recipeConsult/infusionConsult
-   (5 бесплатных запросов на аккаунт, дальше 2 ₽ с баланса). См. api/tasteCalculatorRouter.ts.
+   (советы бесплатны, не более 20 в сутки). См. api/tasteCalculatorRouter.ts.
    Разговорный чат с историей — так же, как RecipeAiConsult.tsx.
    ============================================================ */
 type TasteChatMessage = { role: "user" | "assistant"; content: string; similarRecipes?: { id: number; slug: string; title: string }[] };
@@ -276,9 +275,9 @@ function InfusionForecast() {
           {limitInfo && (
             <span className="text-xs flex items-center gap-1" style={{ color: "var(--text-muted)", fontFamily: "var(--font-body)" }}>
               {limitInfo.freeRequestsLeft > 0 ? (
-                <>Бесплатных советов осталось: {limitInfo.freeRequestsLeft} из 5</>
+                <>Советов на сегодня осталось: {limitInfo.freeRequestsLeft} из {limitInfo.dailyLimit}</>
               ) : (
-                <><Wallet size={12} /> Баланс: {balanceRub} ₽ · {costRub} ₽ за совет</>
+                <>Лимит на сегодня исчерпан — загляните завтра</>
               )}
             </span>
           )}
@@ -351,10 +350,7 @@ function InfusionForecast() {
 
       {limitReached ? (
         <div className="text-sm" style={{ color: "var(--text-muted)", fontFamily: "var(--font-body)" }}>
-          Бесплатные советы закончились, а на балансе не хватает {costRub} ₽ на новый.{" "}
-          <Link to="/profile?tab=history" className="underline font-medium" style={{ color: "var(--accent)" }}>
-            Пополнить баланс
-          </Link>
+          Лимит советов на сегодня исчерпан (не больше {limitInfo?.dailyLimit ?? 20} в сутки). Загляните завтра.
         </div>
       ) : (
         <div className="flex gap-2 items-end">
@@ -724,9 +720,9 @@ function AbvCalculator() {
               {limitInfo && (
                 <span className="text-xs flex items-center gap-1" style={{ color: "var(--text-muted)", fontFamily: "var(--font-body)" }}>
                   {limitInfo.freeRequestsLeft > 0 ? (
-                    <>Бесплатных советов осталось: {limitInfo.freeRequestsLeft} из 5</>
+                    <>Советов на сегодня осталось: {limitInfo.freeRequestsLeft} из {limitInfo.dailyLimit}</>
                   ) : (
-                    <><Wallet size={12} /> Баланс: {balanceRub} ₽ · {costRub} ₽ за совет</>
+                    <>Лимит на сегодня исчерпан — загляните завтра</>
                   )}
                 </span>
               )}
@@ -734,10 +730,7 @@ function AbvCalculator() {
 
             {limitReached ? (
               <div className="text-sm" style={{ color: "var(--text-muted)", fontFamily: "var(--font-body)" }}>
-                Бесплатные советы закончились, а на балансе не хватает {costRub} ₽ на новый.{" "}
-                <Link to="/profile?tab=history" className="underline font-medium" style={{ color: "var(--accent)" }}>
-                  Пополнить баланс
-                </Link>
+                Лимит советов на сегодня исчерпан (не больше {limitInfo?.dailyLimit ?? 20} в сутки). Загляните завтра.
               </div>
             ) : (
               <button
@@ -798,8 +791,7 @@ function AbvCalculator() {
 
 /* ============================================================
    SUB-COMPONENT: Калькулятор вкуса (кнопочный) — главный инструмент раздела.
-   Требует логина, тарификация общая со всеми ИИ-фичами аккаунта (5 бесплатных
-   запросов, дальше 2 ₽ с баланса) — см. api/tasteBuilderRouter.ts. В отличие
+   Требует логина, тарификация общая со всеми ИИ-фичами аккаунта (советы бесплатны, не более 20 в сутки) — см. api/tasteBuilderRouter.ts. В отличие
    от «Прогноза настойки» — без чата и истории переписки: один набор кнопок =
    один ответ. Если чего-то не хватает в кнопках — ссылка внизу ответа ведёт
    на свободнотекстовый сервис (/tools?tool=forecast).
@@ -1162,10 +1154,7 @@ function TasteBuilder() {
 
       {limitReached ? (
         <div className="text-sm" style={{ color: "var(--text-muted)", fontFamily: "var(--font-body)" }}>
-          Бесплатные советы закончились, а на балансе не хватает {costRub} ₽ на новый.{" "}
-          <Link to="/profile?tab=history" className="underline font-medium" style={{ color: "var(--accent)" }}>
-            Пополнить баланс
-          </Link>
+          Лимит советов на сегодня исчерпан (не больше {limitInfo?.dailyLimit ?? 20} в сутки). Загляните завтра.
         </div>
       ) : (
         <div className="flex items-center gap-3 flex-wrap">
@@ -1308,7 +1297,7 @@ export default function ToolsPage() {
         icon={Sparkles}
         badgeText="Инструменты"
         title={<>Инструменты <span style={{ color: "var(--accent)" }}>проекта</span></>}
-        subtitle="Калькулятор вкуса и «Что получится, если...» можно попробовать без регистрации — вы увидите краткий ответ. После бесплатной регистрации — 5 полных советов в подарок, дальше 2 ₽ за совет."
+        subtitle="Калькулятор вкуса и «Что получится, если...» можно попробовать без регистрации — вы увидите краткий ответ. После бесплатной регистрации полные советы доступны бесплатно."
       />
 
       {/* ===== Tab Navigation ===== */}
@@ -1397,8 +1386,7 @@ export default function ToolsPage() {
                   style={{ background: "var(--bg-card)", border: "1px solid var(--border)" }}
                 >
                   <p className="text-base" style={{ color: "var(--text-muted)", fontFamily: "var(--font-body)" }}>
-                    Краткий ответ можно получить без регистрации. Полные советы — после бесплатной регистрации:
-                    первые 5 в подарок, дальше 2 ₽ за совет с баланса личного кабинета.
+                    Краткий ответ можно получить без регистрации. Полные советы бесплатны после регистрации.
                   </p>
                 </div>
               </div>

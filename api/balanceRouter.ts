@@ -8,7 +8,7 @@ import { AI_REQUEST_COST_KOPECKS, getAiAccessState } from "./lib/aiAccess";
 import { createTopupPayment, isPaymentsConfigured } from "./lib/payments";
 
 /* Фиксированные суммы пополнения. Меньше 50 ₽ предлагать не стоит — платёжный
-   шлюз берёт комиссию за операцию, при 2 ₽/запрос мелкие пополнения невыгодны. */
+   шлюз берёт комиссию за операцию, мелкие пополнения невыгодны (баланс нужен только для этикеток). */
 const TOPUP_PRESETS_RUB = [100, 300, 500, 1000] as const;
 
 export const balanceRouter = createRouter({

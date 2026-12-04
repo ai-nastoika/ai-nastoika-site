@@ -21,7 +21,6 @@ import {
   Send,
   MessageCircleQuestion,
   LogIn,
-  Wallet,
   ArrowRight,
   Wine,
 } from "lucide-react";
@@ -292,7 +291,7 @@ function DistillerAiConsult({ stage, stageTitle }: { stage: StageId; stageTitle:
         </h3>
         <p className="text-base mb-4" style={{ color: "var(--text-secondary)", fontFamily: "var(--font-body)", lineHeight: 1.6 }}>
           Расскажите про своё оборудование, сырьё и что пошло не так — и получите конкретный совет именно под вашу ситуацию.
-          Для этого нужна бесплатная регистрация: первые 5 советов в подарок.
+          Для этого нужна бесплатная регистрация — сами советы бесплатны.
         </p>
         <div className="flex items-center justify-center gap-4 flex-wrap">
           <Link to="/login?mode=register" className="inline-flex items-center gap-2 rounded-xl px-5 py-2.5 text-base font-medium text-white" style={{ background: "var(--accent)", fontFamily: "var(--font-body)" }}>
@@ -326,9 +325,9 @@ function DistillerAiConsult({ stage, stageTitle }: { stage: StageId; stageTitle:
             )}
             <span className="text-xs flex items-center gap-1" style={{ color: "var(--text-muted)", fontFamily: "var(--font-body)" }}>
               {limitInfo.freeRequestsLeft > 0 ? (
-                <>Бесплатных советов осталось: {limitInfo.freeRequestsLeft} из 5</>
+                <>Советов на сегодня осталось: {limitInfo.freeRequestsLeft} из {limitInfo.dailyLimit}</>
               ) : (
-                <><Wallet size={12} /> Баланс: {balanceRub} ₽ · {costRub} ₽ за совет</>
+                <>Лимит на сегодня исчерпан — загляните завтра</>
               )}
             </span>
           </div>
@@ -370,10 +369,7 @@ function DistillerAiConsult({ stage, stageTitle }: { stage: StageId; stageTitle:
 
       {limitReached ? (
         <div className="text-sm text-center py-2" style={{ color: "var(--text-muted)", fontFamily: "var(--font-body)" }}>
-          Бесплатные советы закончились, а на балансе не хватает {costRub} ₽ на новый.{" "}
-          <Link to="/profile?tab=history" className="underline font-medium" style={{ color: "var(--accent)" }}>
-            Пополнить баланс
-          </Link>
+          Лимит советов на сегодня исчерпан (не больше {limitInfo?.dailyLimit ?? 20} в сутки). Загляните завтра.
         </div>
       ) : (
         <div className="flex gap-2">
