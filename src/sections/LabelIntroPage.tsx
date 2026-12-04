@@ -1,8 +1,9 @@
 import { useState } from "react";
 import { Link } from "react-router";
 import PageHero from "@/components/PageHero";
+import LabelExampleLightbox, { type LabelLightboxItem } from "@/components/LabelExampleLightbox";
 import { trpc } from "@/providers/trpc";
-import { Tag, Sparkles, Wand2, ImagePlus, Type, ArrowRight, X, Pencil, Download } from "lucide-react";
+import { Tag, Sparkles, Wand2, ImagePlus, Type, ArrowRight, Pencil, Download } from "lucide-react";
 
 /* ─────────────────────────────────────────────────────────────────────────
    Вводная страница раздела «Этикетка» — статический редакторский лонгрид
@@ -11,11 +12,9 @@ import { Tag, Sparkles, Wand2, ImagePlus, Type, ArrowRight, X, Pencil, Download 
    Сам генератор — на отдельном шаге /label/generate, эта страница только
    объясняет и вдохновляет, не грузит форму генерации сразу.
 
-   Порядок блоков (сверху вниз): герой → CTA → «Было/Стало» → «3 шага» →
-   витрина примеров (поднята выше, чтобы результат виден сразу) → «Что умеет
-   ИИ» → финальный CTA. «Было» в блоке до/после — нарисованная CSS/SVG заглушка
-   типовой безликой наклейки (не внешняя картинка), «Стало» — первый реальный
-   пример из витрины, если он есть.
+   Порядок блоков (сверху вниз): герой → CTA → поводы (ведут на /label/povod/<slug>) →
+   «3 шага» → витрина примеров (поднята выше, чтобы результат виден сразу) →
+   «Что умеет ИИ» → финальный CTA.
    ───────────────────────────────────────────────────────────────────────── */
 
 const steps: { icon: typeof Wand2; title: string; text: string }[] = [
@@ -56,9 +55,8 @@ const points: { icon: typeof Wand2; title: string; text: string }[] = [
 
 export default function LabelIntroPage() {
   const { data: examples } = trpc.labelExample.list.useQuery();
-  const { data: beforeAfterPairs } = trpc.labelBeforeAfter.list.useQuery();
-  const beforeAfter = beforeAfterPairs?.[0];
-  const [lightbox, setLightbox] = useState<{ imageUrl: string; title: string | null; prompt: string } | null>(null);
+  const { data: occasions } = trpc.labelOccasion.list.useQuery();
+  const [lightbox, setLightbox] = useState<LabelLightboxItem | null>(null);
 
   return (
     <div className="min-h-screen" style={{ background: "var(--bg-primary)" }}>
@@ -79,62 +77,30 @@ export default function LabelIntroPage() {
         </Link>
       </div>
 
-      {/* Было / Стало */}
+      {/* Поводы — внутренние разделы со своими сюжетами и примерами */}
       <section className="py-16 sm:py-20" style={{ background: "var(--bg-secondary)" }}>
-        <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
           <h2 className="text-2xl sm:text-3xl font-bold text-center mb-4" style={{ color: "var(--text-primary)", fontFamily: "var(--font-heading)" }}>
-            Почувствуйте разницу
+            Для какого повода этикетка?
           </h2>
           <p className="text-base text-center max-w-2xl mx-auto mb-12" style={{ color: "var(--text-secondary)", fontFamily: "var(--font-body)", lineHeight: 1.7 }}>
-            Одинаковый бланк из магазина — и этикетка, созданная под ваш повод, вкус и настроение.
+            Выберите повод — найдёте готовые сюжеты, примеры и подсказки, что написать на этикетке.
           </p>
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-6 items-stretch">
-            {/* Было — реальное фото из админки, если загружено, иначе стилизованная заглушка */}
-            <div className="flex flex-col">
-              <div className="text-sm font-medium mb-3 text-center" style={{ color: "var(--text-muted)", fontFamily: "var(--font-body)" }}>
-                Было
-              </div>
-              <div
-                className="flex-1 rounded-2xl overflow-hidden flex items-center justify-center aspect-square"
+          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-4">
+            {(occasions ?? []).map((o) => (
+              <Link
+                key={o.slug}
+                to={`/label/povod/${o.slug}`}
+                className="group rounded-2xl p-5 transition-transform hover:scale-[1.02]"
                 style={{ background: "var(--bg-card)", border: "1px solid var(--border)" }}
               >
-                {beforeAfter ? (
-                  <img loading="lazy" src={beforeAfter.beforeImageUrl} alt="Обычная наклейка" className="w-full h-full object-contain" />
-                ) : (
-                  <div
-                    className="w-3/5 aspect-[3/4] rounded-md flex flex-col items-center justify-center gap-2"
-                    style={{ background: "#e8e4dc", border: "1px dashed #b8b0a2" }}
-                  >
-                    <div className="w-2/3 h-2 rounded-sm" style={{ background: "#b8b0a2" }} />
-                    <div className="w-1/2 h-2 rounded-sm" style={{ background: "#cfc8bb" }} />
-                    <div className="w-1/3 h-2 rounded-sm" style={{ background: "#cfc8bb" }} />
-                    <div className="text-xs mt-2" style={{ color: "#9a9284", fontFamily: "var(--font-body)" }}>
-                      НАСТОЙКА
-                    </div>
-                  </div>
-                )}
-              </div>
-            </div>
-
-            {/* Стало — та же пара из админки (см. LabelBeforeAfterAdmin в AdminPage.tsx),
-                а не первый попавшийся пример общей витрины, как было раньше */}
-            <div className="flex flex-col">
-              <div className="text-sm font-medium mb-3 text-center" style={{ color: "var(--accent)", fontFamily: "var(--font-body)" }}>
-                Стало
-              </div>
-              <div
-                className="flex-1 rounded-2xl overflow-hidden aspect-square"
-                style={{ background: "var(--bg-card)", border: "2px solid var(--accent)" }}
-              >
-                {beforeAfter ? (
-                  <img loading="lazy" src={beforeAfter.afterImageUrl} alt={beforeAfter.title ?? "Сгенерированная этикетка"} className="w-full h-full object-contain" />
-                ) : (
-                  <div className="w-full h-full flex items-center justify-center">
-                    <Sparkles size={40} style={{ color: "var(--accent)" }} />
-                  </div>
-                )}
-              </div>
-            </div>
+                <h3 className="text-lg font-bold mb-1" style={{ color: "var(--text-primary)", fontFamily: "var(--font-heading)" }}>{o.name}</h3>
+                <p className="text-sm mb-3" style={{ color: "var(--text-secondary)", fontFamily: "var(--font-body)", lineHeight: 1.5 }}>{o.tagline}</p>
+                <span className="inline-flex items-center gap-1 text-sm font-medium" style={{ color: "var(--accent)", fontFamily: "var(--font-body)" }}>
+                  Идеи и примеры <ArrowRight size={14} className="transition-transform group-hover:translate-x-1" />
+                </span>
+              </Link>
+            ))}
           </div>
         </div>
       </section>
@@ -262,41 +228,7 @@ export default function LabelIntroPage() {
         </div>
       </section>
 
-      {/* Лайтбокс примера */}
-      {lightbox && (
-        <div
-          onClick={() => setLightbox(null)}
-          className="fixed inset-0 z-50 flex items-center justify-center p-6 cursor-zoom-out"
-          style={{ background: "rgba(0,0,0,0.85)" }}
-        >
-          <div className="max-w-lg w-full flex flex-col items-center" onClick={(e) => e.stopPropagation()}>
-            <img
-              src={lightbox.imageUrl}
-              alt={lightbox.title ?? "Пример этикетки — крупно"}
-              className="max-w-full max-h-[70vh] rounded-lg"
-              style={{ objectFit: "contain", boxShadow: "0 20px 60px rgba(0,0,0,0.5)" }}
-            />
-            <div className="mt-4 w-full rounded-xl p-4" style={{ background: "var(--bg-card)" }}>
-              {lightbox.title && (
-                <p className="text-base font-bold mb-1" style={{ color: "var(--text-primary)", fontFamily: "var(--font-heading)" }}>
-                  {lightbox.title}
-                </p>
-              )}
-              <p className="text-sm" style={{ color: "var(--text-secondary)", fontFamily: "var(--font-body)", lineHeight: 1.6 }}>
-                <span style={{ color: "var(--text-muted)" }}>Описание: </span>{lightbox.prompt}
-              </p>
-            </div>
-          </div>
-          <button
-            onClick={() => setLightbox(null)}
-            className="absolute top-5 right-5 w-10 h-10 rounded-full flex items-center justify-center text-white text-2xl"
-            style={{ background: "rgba(255,255,255,0.15)" }}
-            aria-label="Закрыть"
-          >
-            <X size={20} />
-          </button>
-        </div>
-      )}
+      <LabelExampleLightbox item={lightbox} onClose={() => setLightbox(null)} />
     </div>
   );
 }

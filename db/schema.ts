@@ -316,6 +316,8 @@ export const labelExamples = mysqlTable("label_examples", {
   // чтобы вдохновить пользователя и подсказать, как формулировать запрос.
   prompt: text("prompt").notNull(),
   title: varchar("title", { length: 150 }), // короткая подпись под примером, необязательно
+  // Повод (slug из api/lib/labelOccasions.ts) — пример показывается на странице этого повода
+  occasion: varchar("occasion", { length: 40 }),
   sortOrder: int("sort_order").notNull().default(0),
   createdAt: timestamp("created_at").defaultNow().notNull(),
 });

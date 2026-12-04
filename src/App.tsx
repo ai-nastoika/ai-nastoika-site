@@ -22,6 +22,7 @@ import ChunkErrorBoundary from "./components/ChunkErrorBoundary";
 const ToolsPage = lazy(() => import("./sections/ToolsPage"));
 const RecipesPage = lazy(() => import("./sections/RecipesPage"));
 const NotFoundPage = lazy(() => import("./sections/NotFoundPage"));
+const LabelOccasionPage = lazy(() => import("./sections/LabelOccasionPage"));
 const RecipeDetail = lazy(() => import("./sections/RecipeDetail"));
 const PlaceDetail = lazy(() => import("./sections/PlaceDetail"));
 const ProfilePage = lazy(() => import("./sections/ProfilePage"));
@@ -139,6 +140,7 @@ const router = createBrowserRouter([
       { path: "/tools/parse-place", element: <Suspense fallback={<PageLoader />}><PlaceParserPage /></Suspense> },
       { path: "/label", element: <Suspense fallback={<PageLoader />}><LabelIntroPage /></Suspense> },
       { path: "/label/generate", element: <Suspense fallback={<PageLoader />}><LabelGeneratorPage /></Suspense> },
+      { path: "/label/povod/:slug", element: <Suspense fallback={<PageLoader />}><LabelOccasionPage /></Suspense> },
       { path: "/login", element: <Suspense fallback={<PageLoader />}><LoginPage /></Suspense> },
       { path: "/reset-password", element: <Suspense fallback={<PageLoader />}><LoginPage /></Suspense> },
       { path: "*", element: <Suspense fallback={<PageLoader />}><NotFoundPage /></Suspense> },

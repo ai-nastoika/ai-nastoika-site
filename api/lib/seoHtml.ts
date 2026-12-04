@@ -195,6 +195,31 @@ export function renderPlaceHtml(p: PlaceBody): string {
   );
 }
 
+export function renderOccasionHtml(o: {
+  heading: string;
+  intro: string[];
+  ideas: { title: string; brief: string }[];
+  textTips: string[];
+  styleTips: string[];
+  faq: { q: string; a: string }[];
+}): string {
+  return wrap(
+    `<article>` +
+      `<h1>${esc(o.heading)}</h1>` +
+      o.intro.map((p) => `<p>${esc(p)}</p>`).join("") +
+      `<h2>Готовые сюжеты</h2>` +
+      listItems(o.ideas.map((i) => `<strong>${esc(i.title)}.</strong> ${esc(i.brief)}`)) +
+      `<h2>Что написать на этикетке</h2>` +
+      listItems(o.textTips.map(esc)) +
+      `<h2>Как выбрать стиль</h2>` +
+      listItems(o.styleTips.map(esc)) +
+      `<h2>Частые вопросы</h2>` +
+      o.faq.map((f) => `<h3>${esc(f.q)}</h3><p>${esc(f.a)}</p>`).join("") +
+      `<p><a href="/label">Все этикетки</a> · <a href="/label/generate">Создать этикетку</a></p>` +
+      `</article>`
+  );
+}
+
 export type PlaceListItem = { slug: string; name: string; city: string | null; address: string | null };
 
 export function renderBarmapHtml(list: PlaceListItem[]): string {

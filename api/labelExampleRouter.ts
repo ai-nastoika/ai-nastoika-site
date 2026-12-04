@@ -3,6 +3,10 @@ import { createRouter, publicQuery, adminQuery } from "./middleware";
 import { getDb } from "./queries/connection";
 import { labelExamples } from "@db/schema";
 import { eq, asc, desc, count } from "drizzle-orm";
+import { findOccasion } from "./lib/labelOccasions";
+
+// Пустая строка — «без повода»; неизвестный slug отбрасываем.
+const occasionOrNull = (v?: string) => (v && findOccasion(v) ? v : null);
 
 /* ── Витрина примеров сгенерированных этикеток на странице генератора ──
    Пополняется вручную администраторами — это не автосохранение всех
@@ -21,6 +25,7 @@ export const labelExampleRouter = createRouter({
         imageUrl: z.string().min(1),
         prompt: z.string().min(1).max(2000),
         title: z.string().max(150).optional(),
+        occasion: z.string().max(40).optional(),
       })
     )
     .mutation(async ({ input }) => {
@@ -31,6 +36,7 @@ export const labelExampleRouter = createRouter({
         imageUrl: input.imageUrl,
         prompt: input.prompt,
         title: input.title,
+        occasion: occasionOrNull(input.occasion),
         sortOrder: Number(existing[0]?.value ?? 0),
       });
       return { success: true };
@@ -45,6 +51,7 @@ export const labelExampleRouter = createRouter({
         imageUrl: z.string().min(1).optional(),
         prompt: z.string().min(1).max(2000),
         title: z.string().max(150).optional(),
+        occasion: z.string().max(40).optional(),
       })
     )
     .mutation(async ({ input }) => {
@@ -54,6 +61,7 @@ export const labelExampleRouter = createRouter({
         .set({
           prompt: input.prompt,
           title: input.title?.trim() ? input.title.trim() : null,
+          occasion: occasionOrNull(input.occasion),
           ...(input.imageUrl ? { imageUrl: input.imageUrl } : {}),
         })
         .where(eq(labelExamples.id, input.id));

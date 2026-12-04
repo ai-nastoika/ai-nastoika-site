@@ -18,6 +18,7 @@ import { savedLabelsRouter } from "./savedLabelsRouter";
 import { placeRouter } from "./placeRouter";
 import { labelExampleRouter } from "./labelExampleRouter";
 import { labelBeforeAfterRouter } from "./labelBeforeAfterRouter";
+import { labelOccasionRouter } from "./labelOccasionRouter";
 import { placeSubmissionRouter } from "./placeSubmissionRouter";
 import { favoritesRouter } from "./favoritesRouter";
 import { recipeConsultRouter } from "./recipeConsultRouter";
@@ -722,6 +723,7 @@ export const appRouter = router({
   place: placeRouter,
   labelExample: labelExampleRouter,
   labelBeforeAfter: labelBeforeAfterRouter,
+  labelOccasion: labelOccasionRouter,
   placeSubmission: placeSubmissionRouter,
 
   // ─── Избранное ───

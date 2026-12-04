@@ -211,6 +211,13 @@
       "when": 1789924630492,
       "tag": "0029_telegram_reminders",
       "breakpoints": true
+    },
+    {
+      "idx": 30,
+      "version": "5",
+      "when": 1796400000000,
+      "tag": "0030_label_example_occasion",
+      "breakpoints": true
     }
   ]
 }

@@ -32,7 +32,8 @@ import { env } from "./lib/env";
 import { JWT_SECRET } from "./lib/jwtSecret";
 import { checkRateLimit, getClientIp } from "./lib/rateLimit";
 import { eq, desc } from "drizzle-orm";
-import { injectBody, renderRecipeHtml, renderPlaceHtml, renderHomeHtml, renderRecipesCatalogHtml, renderBarmapHtml } from "./lib/seoHtml";
+import { findOccasion, OCCASIONS, COMMON_FAQ } from "./lib/labelOccasions";
+import { injectBody, renderOccasionHtml, renderRecipeHtml, renderPlaceHtml, renderHomeHtml, renderRecipesCatalogHtml, renderBarmapHtml } from "./lib/seoHtml";
 import fs from "fs";
 import path from "path";
 import crypto from "crypto";
@@ -862,6 +863,7 @@ app.get("/sitemap.xml", async (c) => {
     { loc: "https://ai-nastoika.ru/tools", priority: "0.7" },
     { loc: "https://ai-nastoika.ru/label", priority: "0.6" },
     { loc: "https://ai-nastoika.ru/label/generate", priority: "0.5" },
+    ...OCCASIONS.map((o) => ({ loc: `https://ai-nastoika.ru/label/povod/${o.slug}`, priority: "0.6" })),
     { loc: "https://ai-nastoika.ru/rules", priority: "0.3" },
   ];
 
@@ -1008,7 +1010,7 @@ app.get("*", async (c) => {
     // а сканеры уязвимостей и скрипты — как правило, нет; и только реальные
     // страницы сайта (бот, дёргающий /wp-login.php, посетителем не является).
     const pth = c.req.path.replace(/\/+$/, "") || "/";
-    const realPage = KNOWN_PATHS.has(pth) || /^\/(recipe|place)\/[^/]+$/.test(pth);
+    const realPage = KNOWN_PATHS.has(pth) || /^\/(recipe|place|label\/povod)\/[^/]+$/.test(pth);
     if (realPage && c.req.header("accept-language")) void recordVisit(ip, ua);
   }
 
@@ -1028,6 +1030,32 @@ app.get("*", async (c) => {
   try {
     const recipeMatch = c.req.path.match(/^\/recipe\/([^/]+)\/?$/);
     const placeMatch = c.req.path.match(/^\/place\/([^/]+)\/?$/);
+    const occasionMatch = c.req.path.match(/^\/label\/povod\/([^/]+)\/?$/);
+
+    // Повод для этикетки: /label/povod/<slug> — содержимое в api/lib/labelOccasions.ts
+    if (occasionMatch) {
+      const occasion = findOccasion(decodeURIComponent(occasionMatch[1]));
+      if (occasion) {
+        const faq = [occasion.faqExtra, ...COMMON_FAQ];
+        const jsonLd = {
+          "@context": "https://schema.org",
+          "@type": "FAQPage",
+          mainEntity: faq.map((f) => ({ "@type": "Question", name: f.q, acceptedAnswer: { "@type": "Answer", text: f.a } })),
+        };
+        const meta = injectMeta(
+          file,
+          {
+            title: occasion.seoTitle,
+            description: occasion.seoDescription,
+            url: `https://ai-nastoika.ru/label/povod/${occasion.slug}`,
+            image: "https://ai-nastoika.ru/og-image.jpg",
+          },
+          jsonLd
+        );
+        return c.html(injectBody(meta, renderOccasionHtml({ ...occasion, faq })));
+      }
+      notFound = true; // такого повода нет
+    }
 
     if (recipeMatch) {
       const db = getDb();
@@ -1131,7 +1159,7 @@ app.get("*", async (c) => {
     // Статичные разделы сайта — свои title/description для поисковиков и
     // превью в мессенджерах. Ключ — путь без завершающего слэша.
     const staticPath = c.req.path.replace(/\/+$/, "") || "/";
-    if (!recipeMatch && !placeMatch && !KNOWN_PATHS.has(staticPath)) notFound = true;
+    if (!recipeMatch && !placeMatch && !occasionMatch && !KNOWN_PATHS.has(staticPath)) notFound = true;
     const staticMeta = STATIC_PAGE_META[staticPath];
     if (staticMeta) {
       let page = injectMeta(file, {

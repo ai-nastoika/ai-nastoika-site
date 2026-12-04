@@ -2067,9 +2067,32 @@ function LabelBeforeAfterAdmin() {
    удалить, плюс форма добавления. Без редактирования — удалить/добавить
    заново для правки, этого достаточно для того, чем это будет использоваться.
    ═══════════════════════════════════════ */
+/* Выбор повода для примера этикетки: пример показывается на странице этого повода. */
+function OccasionSelect({ value, onChange }: { value: string; onChange: (v: string) => void }) {
+  const { data: occasions } = trpc.labelOccasion.list.useQuery();
+  return (
+    <div>
+      <label className="text-sm font-medium mb-1 block">Повод (необязательно)</label>
+      <select
+        className="w-full h-10 rounded-md border px-3 text-sm"
+        style={{ background: "var(--bg-card)", borderColor: "var(--border)", color: "var(--text-primary)" }}
+        value={value}
+        onChange={(e) => onChange(e.target.value)}
+      >
+        <option value="">Без повода (только общая витрина)</option>
+        {(occasions ?? []).map((o) => (
+          <option key={o.slug} value={o.slug}>{o.name}</option>
+        ))}
+      </select>
+    </div>
+  );
+}
+
 function LabelExamplesAdmin() {
   const utils = trpc.useUtils();
   const { data: examples, isLoading } = trpc.labelExample.list.useQuery();
+  const { data: occasionList } = trpc.labelOccasion.list.useQuery();
+  const occasionNames = new Map((occasionList ?? []).map((o) => [o.slug, o.name]));
 
   const create = trpc.labelExample.create.useMutation({
     onSuccess: () => {
@@ -2077,6 +2100,7 @@ function LabelExamplesAdmin() {
       setImage("");
       setPrompt("");
       setTitle("");
+      setOccasion("");
     },
   });
   const del = trpc.labelExample.delete.useMutation({
@@ -2100,6 +2124,7 @@ function LabelExamplesAdmin() {
   const [imageUploading, setImageUploading] = useState(false);
   const [prompt, setPrompt] = useState("");
   const [title, setTitle] = useState("");
+  const [occasion, setOccasion] = useState("");
   const [error, setError] = useState("");
   const fileRef = useRef<HTMLInputElement>(null);
 
@@ -2169,10 +2194,12 @@ function LabelExamplesAdmin() {
             <Input value={title} onChange={(e) => setTitle(e.target.value)} placeholder="Например: «Вишнёвая классика»" maxLength={150} />
           </div>
 
+          <OccasionSelect value={occasion} onChange={setOccasion} />
+
           {error && <p className="text-sm" style={{ color: "#dc2626" }}>{error}</p>}
 
           <Button
-            onClick={() => create.mutate({ imageUrl: image, prompt: prompt.trim(), title: title.trim() || undefined })}
+            onClick={() => create.mutate({ imageUrl: image, prompt: prompt.trim(), title: title.trim() || undefined, occasion: occasion || undefined })}
             disabled={!image || !prompt.trim() || create.isPending}
           >
             {create.isPending ? "Сохранение..." : "Добавить пример"}
@@ -2201,6 +2228,7 @@ function LabelExamplesAdmin() {
                     </div>
                     <div className="p-3">
                       {ex.title && <p className="text-sm font-medium mb-1">{ex.title}</p>}
+                      {ex.occasion && <p className="text-xs mb-1" style={{ color: "var(--accent)" }}>Повод: {occasionNames.get(ex.occasion) ?? ex.occasion}</p>}
                       <p className="text-xs line-clamp-3" style={{ color: "var(--text-muted)" }}>{ex.prompt}</p>
                       <div className="flex items-center gap-2 mt-2 flex-wrap">
                         <Button size="sm" variant="outline" onClick={() => setEditingId(ex.id)}>
@@ -2234,11 +2262,12 @@ function LabelExamplesAdmin() {
 
 /* Карточка примера в режиме правки: заменить картинку (необязательно),
    изменить промпт и подпись. */
-function LabelExampleEditCard({ example, onDone }: { example: { id: number; imageUrl: string; prompt: string; title: string | null }; onDone: () => void }) {
+function LabelExampleEditCard({ example, onDone }: { example: { id: number; imageUrl: string; prompt: string; title: string | null; occasion: string | null }; onDone: () => void }) {
   const utils = trpc.useUtils();
   const [image, setImage] = useState(example.imageUrl);
   const [prompt, setPrompt] = useState(example.prompt);
   const [title, setTitle] = useState(example.title ?? "");
+  const [occasion, setOccasion] = useState(example.occasion ?? "");
   const [uploading, setUploading] = useState(false);
   const [error, setError] = useState("");
   const fileRef = useRef<HTMLInputElement>(null);
@@ -2295,10 +2324,11 @@ function LabelExampleEditCard({ example, onDone }: { example: { id: number; imag
         <label className="text-sm font-medium mb-1 block">Короткая подпись (необязательно)</label>
         <Input value={title} onChange={(e) => setTitle(e.target.value)} maxLength={150} />
       </div>
+      <OccasionSelect value={occasion} onChange={setOccasion} />
       {error && <p className="text-sm" style={{ color: "#dc2626" }}>{error}</p>}
       <div className="flex gap-2">
         <Button
-          onClick={() => update.mutate({ id: example.id, imageUrl: image !== example.imageUrl ? image : undefined, prompt: prompt.trim(), title: title.trim() })}
+          onClick={() => update.mutate({ id: example.id, imageUrl: image !== example.imageUrl ? image : undefined, prompt: prompt.trim(), title: title.trim(), occasion })}
           disabled={!prompt.trim() || uploading || update.isPending}
         >
           {update.isPending ? "Сохранение..." : "Сохранить"}

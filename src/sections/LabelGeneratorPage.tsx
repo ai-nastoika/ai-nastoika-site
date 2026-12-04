@@ -1,5 +1,5 @@
-import { useState, useRef } from "react";
-import { useNavigate, useSearchParams, Link } from "react-router";
+import { useState, useRef, useEffect } from "react";
+import { useNavigate, useLocation, useSearchParams, Link } from "react-router";
 import { trpc } from "@/providers/trpc";
 import { saveImage } from "@/lib/saveImage";
 import { useAuth } from "@/hooks/useAuth";
@@ -113,6 +113,18 @@ export default function LabelGeneratorPage() {
   const [photoFile, setPhotoFile] = useState<File | null>(null);
   const [photoPreview, setPhotoPreview] = useState<string>("");
   const [photoDescription, setPhotoDescription] = useState("");
+
+  // Сюжет со страницы повода (/label/povod/<slug>): «Использовать» кладёт описание сюда.
+  const location = useLocation();
+  useEffect(() => {
+    const prefill = (location.state as { prefill?: { description?: string } } | null)?.prefill;
+    if (prefill?.description) {
+      setDescription(prefill.description);
+      setPhotoDescription(prefill.description);
+    }
+    // только при открытии страницы
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
   const [photoStyle, setPhotoStyle] = useState("");
   const [photoOrientation, setPhotoOrientation] = useState<Orientation>("vertical");
   const [photoLabelText, setPhotoLabelText] = useState("");
