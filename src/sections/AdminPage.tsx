@@ -2626,17 +2626,14 @@ function UserRow({
   busy,
   onRoleChange,
   onDelete,
-  onGrantRequests,
   onGrantBalance,
 }: {
-  u: { id: number; name: string | null; email: string; role: string; createdAt: Date | string; freeRequestsLeft: number; balanceKopecks: number };
+  u: { id: number; name: string | null; email: string; role: string; createdAt: Date | string; balanceKopecks: number };
   busy: boolean;
   onRoleChange: (role: string) => void;
   onDelete: () => void;
-  onGrantRequests: (amount: number) => void;
   onGrantBalance: (amountRub: number) => void;
 }) {
-  const [requestsAmount, setRequestsAmount] = useState(5);
   const [balanceAmount, setBalanceAmount] = useState(100);
 
   return (
@@ -2654,27 +2651,6 @@ function UserRow({
       </TableCell>
       <TableCell>
         {new Date(u.createdAt).toLocaleDateString("ru-RU")}
-      </TableCell>
-      <TableCell>
-        <div className="flex items-center gap-1">
-          <span className="text-sm" style={{ minWidth: 16 }}>{u.freeRequestsLeft}</span>
-          <input
-            type="number"
-            min={1}
-            value={requestsAmount}
-            onChange={(e) => setRequestsAmount(Number(e.target.value))}
-            className="w-14 text-sm rounded px-1 py-0.5"
-            style={{ border: "1px solid var(--border)", background: "var(--bg-card)", color: "var(--text-primary)" }}
-          />
-          <button
-            disabled={busy || requestsAmount < 1}
-            onClick={() => onGrantRequests(requestsAmount)}
-            className="text-xs px-2 py-1 rounded transition-opacity hover:opacity-70 disabled:opacity-40"
-            style={{ background: "#dcfce7", color: "#166534", border: "1px solid #86efac" }}
-          >
-            Выдать
-          </button>
-        </div>
       </TableCell>
       <TableCell>
         <div className="flex items-center gap-1">
@@ -2776,16 +2752,12 @@ function UsersTab() {
   const { data: usersList, refetch } = trpc.user.list.useQuery();
   const setRoleMutation = trpc.user.setRole.useMutation({ onSuccess: () => refetch() });
   const deleteMutation = trpc.user.delete.useMutation({ onSuccess: () => refetch() });
-  const grantRequestsMutation = trpc.user.grantFreeRequests.useMutation({
-    onSuccess: () => refetch(),
-    onError: (err) => alert("Ошибка: " + err.message),
-  });
   const grantBalanceMutation = trpc.user.grantBalance.useMutation({
     onSuccess: () => refetch(),
     onError: (err) => alert("Ошибка: " + err.message),
   });
 
-  const busy = grantRequestsMutation.isPending || grantBalanceMutation.isPending;
+  const busy = grantBalanceMutation.isPending;
 
   return (
     <div>
@@ -2801,7 +2773,6 @@ function UsersTab() {
               <TableHead>Email</TableHead>
               <TableHead>Роль</TableHead>
               <TableHead>Дата регистрации</TableHead>
-              <TableHead>Бесплатные запросы</TableHead>
               <TableHead>Баланс</TableHead>
               <TableHead>Действия</TableHead>
             </TableRow>
@@ -2814,7 +2785,6 @@ function UsersTab() {
                 busy={busy}
                 onRoleChange={(role) => setRoleMutation.mutate({ userId: Number(u.id), role: role as "user" | "editor" | "admin" })}
                 onDelete={() => { if (confirm(`Удалить ${u.email}?`)) deleteMutation.mutate({ userId: Number(u.id) }); }}
-                onGrantRequests={(amount) => grantRequestsMutation.mutate({ userId: Number(u.id), amount })}
                 onGrantBalance={(amountRub) => grantBalanceMutation.mutate({ userId: Number(u.id), amountRub })}
               />
             ))}
