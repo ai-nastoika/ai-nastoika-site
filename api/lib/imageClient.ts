@@ -52,10 +52,16 @@ export function buildPhotoEditPrompt(input: {
 
 export type GeneratedImage = { imageBase64?: string; imageUrl?: string };
 
-export async function generateImage(prompt: string, size: "1024x1024" | "1024x1536" | "1536x1024"): Promise<GeneratedImage> {
+export async function generateImage(
+  prompt: string,
+  size: string,
+  // Другая модель (например, для картинок рецептов) и без quality, если эта
+  // настройка актуальна только для GPT Image 2 из примера Timeweb.
+  opts: { model?: string; sendQuality?: boolean } = {}
+): Promise<GeneratedImage> {
   const apiKey = process.env.AI_API_KEY;
   const apiUrl = process.env.AI_IMAGE_API_URL || "https://api.timeweb.ai/v1/images/generations";
-  const model = process.env.AI_IMAGE_MODEL;
+  const model = opts.model || process.env.AI_IMAGE_MODEL;
 
   if (!apiKey) {
     throw new Error("Генерация изображений недоступна: не задан AI_API_KEY на сервере");
@@ -70,7 +76,7 @@ export async function generateImage(prompt: string, size: "1024x1024" | "1024x15
     // Подтверждено примером из панели Timeweb (GPT Image 2): модель принимает
     // только фиксированный набор размеров (1024x1024, 1024x1536, 1536x1024),
     // а не произвольные пропорции — quality:"low" как в примере Timeweb.
-    body: JSON.stringify({ model, prompt, n: 1, size, quality: "low" }),
+    body: JSON.stringify({ model, prompt, n: 1, size, ...(opts.sendQuality === false ? {} : { quality: "low" }) }),
   });
 
   if (!res.ok) {

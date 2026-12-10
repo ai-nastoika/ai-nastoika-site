@@ -6,6 +6,12 @@ import { eq, sql } from "drizzle-orm";
 import { normalizeText, diceCoefficient, fuzzyIngredientOverlap } from "./lib/similarity";
 import { env } from "./lib/env";
 import OpenAI from "openai";
+import fs from "fs";
+import path from "path";
+import crypto from "crypto";
+import { generateImage, ensureImageBase64 } from "./lib/imageClient";
+import { resizeUploadIfNeeded } from "./lib/imageCompress";
+import { logAiUsage, logAiFailure } from "./lib/aiAccess";
 
 const moonshotClient = env.moonshotApiKey
   ? new OpenAI({ apiKey: env.moonshotApiKey, baseURL: "https://api.moonshot.cn/v1" })
@@ -48,6 +54,76 @@ const TRACKER_STAGES_PROMPT = `Ты — эксперт по домашним н�
 // БД (см. users.isDonor, infusionStages.notifyEnabled) — на границе API удобнее boolean.
 const boolToDb = (b: boolean) => (b ? 1 : 0);
 
+/* ── Картинка рецепта (hero) через ИИ ──
+   Модель по умолчанию — FLUX.2 [klein] 9B (проверена вручную, ~2 ₽ за картинку,
+   тот же ключ AI_API_KEY и тот же адрес images/generations). Можно заменить
+   переменной AI_RECIPE_IMAGE_MODEL без правки кода.
+   Размер — AI_RECIPE_IMAGE_SIZE (по умолчанию 1536x1024, альбомный, как у шапки). */
+// Реквизит и закуска по категории (помещение выбирается отдельно, см. AMBIENCES)
+const RECIPE_IMAGE_SCENES: Record<string, string> = {
+  berry: "fresh berries and mint leaves on the table, a plate with cheese and crackers",
+  fruit: "ripe fruit in a wicker basket, a plate with cheese and fruit slices",
+  citrus: "halved citrus fruits and zest, a plate of light canapes with smoked fish",
+  herbal: "bunches of dried herbs and a mortar, a board with pickles and rye bread with salo",
+  spiced: "cinnamon sticks, star anise and peppercorns, a plate of meat appetizers and pickles",
+  bitter: "bitter herbs and roots, dark bread with sausage and mustard",
+  sweet: "a plate of pastries and sweets",
+  honey: "a honeycomb and a jar of honey, nuts, bread with butter",
+  coffee: "coffee beans, dark chocolate and biscotti on a plate",
+  floral: "fresh flowers in a small vase, small cakes and fruit",
+  nut: "walnuts and hazelnuts in shells, a cheese board with dried fruit",
+  root: "fresh roots, dark bread, salted lard and pickled cucumbers",
+  chocolate: "chocolate pieces and cocoa, an elegant dessert plate",
+  vegetable: "fresh vegetables and herbs, pickles, rye bread and salo",
+};
+
+// Изящные сосуды — подбираются по названию, чтобы рецепты не выглядели одинаково
+const BOTTLES = [
+  "an elegant tall slender bottle with a long neck and a cork stopper",
+  "an elegant crystal decanter with a faceted glass stopper",
+  "a graceful carafe with a curved silhouette and a thin neck",
+  "a refined vintage glass bottle with a swing-top stopper and soft curves",
+  "a slim elegant bottle with a rounded shoulder and a wooden stopper",
+  "a classic glass decanter with a tall tapered stopper",
+];
+
+// Помещения и освещение — тоже зависят от названия
+const AMBIENCES = [
+  "a sunlit rustic country kitchen with windows in the background",
+  "a garden terrace at golden hour with blurred greenery behind",
+  "a cozy living room in the evening with a fireplace and soft lamp light in the background",
+  "a dark moody loft bar with shelves of bottles softly blurred behind",
+  "a wooden veranda of a country house, lake and trees blurred in the distance",
+  "an old stone cellar with oak barrels and candlelight in the background",
+  "a bright Scandinavian dining room with a large window and linen curtains",
+  "a village hut interior with a ceramic stove and embroidered towels in the background",
+];
+
+function hashString(str: string): number {
+  let h = 0;
+  for (let i = 0; i < str.length; i++) h = (h * 31 + str.charCodeAt(i)) >>> 0;
+  return h;
+}
+
+function buildRecipeImagePrompt(input: { title: string; category?: string; categoryLabel?: string; subtitle?: string; ingredients: string[] }): string {
+  const props = RECIPE_IMAGE_SCENES[input.category ?? ""] ?? "a plate with a fitting appetizer";
+  const h = hashString(input.title);
+  const bottle = BOTTLES[h % BOTTLES.length];
+  const ambience = AMBIENCES[Math.floor(h / 7) % AMBIENCES.length];
+  const ing = input.ingredients.filter(Boolean).slice(0, 6).join(", ");
+  return [
+    `Professional food and drink photography, wide landscape shot taken from a distance: ${bottle} of homemade ${input.categoryLabel || "infused"} spirit "${input.title}" standing on a table,`,
+    "next to it a small elegant filled glass and a plate with an appetizer that pairs well with this drink.",
+    "The drink inside the bottle and the glass is a clear, perfectly strained liquid, uniform colour, with absolutely nothing floating or sitting inside: no berries, no fruit, no herbs, no spices, no sediment.",
+    ing ? `The colour of the liquid suits these ingredients: ${ing}. A few of these fresh ingredients may lie on the table beside the bottle as decoration, never inside the bottle or glass.` : "",
+    input.subtitle ? `Mood: ${input.subtitle}.` : "",
+    `On the table: ${props}.`,
+    `Setting, clearly visible in the background with depth: ${ambience}.`,
+    "The bottle is not too close to the camera: show the whole table and a lot of the surrounding space with soft background blur. Natural atmospheric light, realistic, high detail, appetizing.",
+    "No text, no letters, no logos, no people, no watermark.",
+  ].filter(Boolean).join(" ");
+}
+
 export const recipeRouter = createRouter({
   list: publicQuery.query(async () => {
     const db = getDb();
@@ -64,6 +140,45 @@ export const recipeRouter = createRouter({
     const posMap = new Map(pos.map((p) => [Number(p.recipeId), Number(p.n)]));
     return rows.map((r) => ({ ...r, positiveReviews: posMap.get(Number(r.id)) ?? 0 }));
   }),
+
+  /* Генерация картинки рецепта (только редактор/админ): сохраняем файл в
+     /uploads/recipes и возвращаем путь — в форме он подставляется в heroImage,
+     рецепт сохраняется обычной кнопкой. Бесплатно для пользователя (админский инструмент). */
+  generateImage: editorQuery
+    .input(z.object({
+      title: z.string().min(2).max(200),
+      category: z.string().max(50).optional(),
+      categoryLabel: z.string().max(100).optional(),
+      subtitle: z.string().max(300).optional(),
+      ingredients: z.array(z.string().max(120)).max(40).default([]),
+    }))
+    .mutation(async ({ input, ctx }) => {
+      const prompt = buildRecipeImagePrompt(input);
+      const model = process.env.AI_RECIPE_IMAGE_MODEL || "black_forest_labs/flux-2-klein-9b";
+      const size = process.env.AI_RECIPE_IMAGE_SIZE || "1536x1024";
+      try {
+        const img = await generateImage(prompt, size, { model, sendQuality: false });
+        const b64 = await ensureImageBase64(img);
+        const out = await resizeUploadIfNeeded(Buffer.from(b64, "base64"), "image/png", 1600);
+        const dir = path.resolve(import.meta.dirname, "..", "uploads", "recipes");
+        fs.mkdirSync(dir, { recursive: true });
+        const ext = out.mimeType === "image/png" ? ".png" : out.mimeType === "image/webp" ? ".webp" : ".jpg";
+        const fileName = `recipe-ai-${crypto.randomBytes(8).toString("hex")}${ext}`;
+        fs.writeFileSync(path.join(dir, fileName), out.buffer);
+        await logAiUsage({
+          userId: ctx.user.id,
+          requestType: "recipe_parser_image",
+          tokensUsed: 0,
+          charge: { wasFree: true, costKopecks: 0 },
+          modelUsed: model,
+          usedFallback: false,
+        });
+        return { path: `/uploads/recipes/${fileName}` };
+      } catch (err) {
+        await logAiFailure({ userId: ctx.user.id, requestType: "recipe_parser_image" });
+        throw new Error(err instanceof Error ? err.message : "Не удалось сгенерировать картинку");
+      }
+    }),
 
   /* Счётчик просмотров рецепта — зовётся из браузера при открытии страницы
      (роботы JS не исполняют), повтор в одной вкладке отсекается на клиенте. */

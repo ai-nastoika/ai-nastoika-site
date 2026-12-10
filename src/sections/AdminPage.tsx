@@ -956,6 +956,10 @@ function RecipeForm({
   const num = (v: string) => (v === "" ? 0 : Number(v));
   const heroFileRef = useRef<HTMLInputElement>(null);
   const [uploading, setUploading] = useState(false);
+  const genImageMutation = trpc.recipe.generateImage.useMutation({
+    onSuccess: (r) => update({ heroImage: r.path }),
+    onError: (err) => alert("Не удалось сгенерировать картинку: " + err.message),
+  });
 
   const handleHeroUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -1010,7 +1014,19 @@ function RecipeForm({
             <Button type="button" size="sm" variant="outline" disabled={uploading} onClick={() => heroFileRef.current?.click()} className="shrink-0 h-10">
               {uploading ? "..." : <Upload size={14} />}
             </Button>
+            <Button
+              type="button" size="sm" variant="outline" className="shrink-0 h-10"
+              title="Сгенерировать картинку ИИ по названию, категории и ингредиентам"
+              disabled={genImageMutation.isPending || f.title.trim().length < 2}
+              onClick={() => genImageMutation.mutate({
+                title: f.title, category: f.category, categoryLabel: f.categoryLabel, subtitle: f.subtitle,
+                ingredients: f.ingredients.map((i) => i.name.trim()).filter(Boolean),
+              })}
+            >
+              {genImageMutation.isPending ? "Рисую…" : "✨ ИИ"}
+            </Button>
           </div>
+          {genImageMutation.isPending && <p className="text-xs mt-1" style={{ color: "var(--text-muted)" }}>Генерация занимает до минуты…</p>}
           {f.heroImage && (
             <img loading="lazy" src={f.heroImage} alt="Превью" className="mt-2 h-20 rounded object-cover" />
           )}
