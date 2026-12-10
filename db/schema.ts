@@ -26,6 +26,8 @@ export const recipes = mysqlTable("recipes", {
   difficulty: varchar("difficulty", { length: 20 }),
   rating: decimal("rating", { precision: 2, scale: 1 }).default("0"),
   reviews: int("reviews").default(0),
+  // Реальные просмотры страницы рецепта (считаются при открытии, см. recipe.view)
+  views: int("views").default(0).notNull(),
   year: varchar("year", { length: 50 }),
   origin: varchar("origin", { length: 100 }),
   historyTitle: varchar("history_title", { length: 200 }),

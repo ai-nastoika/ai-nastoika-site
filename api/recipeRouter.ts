@@ -1,8 +1,8 @@
 import { z } from "zod";
 import { createRouter, publicQuery, editorQuery } from "./middleware";
 import { getDb } from "./queries/connection";
-import { recipes, recipeIngredients, recipeSteps, recipeTrackerStages } from "@db/schema";
-import { eq } from "drizzle-orm";
+import { recipes, recipeIngredients, recipeSteps, recipeTrackerStages, comments } from "@db/schema";
+import { eq, sql } from "drizzle-orm";
 import { normalizeText, diceCoefficient, fuzzyIngredientOverlap } from "./lib/similarity";
 import { env } from "./lib/env";
 import OpenAI from "openai";
@@ -51,11 +51,29 @@ const boolToDb = (b: boolean) => (b ? 1 : 0);
 export const recipeRouter = createRouter({
   list: publicQuery.query(async () => {
     const db = getDb();
-    return db.query.recipes.findMany({
+    const rows = await db.query.recipes.findMany({
       orderBy: (recipes, { desc }) => [desc(recipes.createdAt)],
       with: { ingredients: true },
     });
+    // Число положительных отзывов (зелёная рюмка) — для сортировки "По рейтингу"
+    const pos = await db
+      .select({ recipeId: comments.recipeId, n: sql<number>`count(*)` })
+      .from(comments)
+      .where(sql`${comments.rating} = 'green' and ${comments.recipeId} is not null`)
+      .groupBy(comments.recipeId);
+    const posMap = new Map(pos.map((p) => [Number(p.recipeId), Number(p.n)]));
+    return rows.map((r) => ({ ...r, positiveReviews: posMap.get(Number(r.id)) ?? 0 }));
   }),
+
+  /* Счётчик просмотров рецепта — зовётся из браузера при открытии страницы
+     (роботы JS не исполняют), повтор в одной вкладке отсекается на клиенте. */
+  view: publicQuery
+    .input(z.object({ slug: z.string().max(100) }))
+    .mutation(async ({ input }) => {
+      const db = getDb();
+      await db.update(recipes).set({ views: sql`${recipes.views} + 1` }).where(eq(recipes.slug, input.slug));
+      return { ok: true };
+    }),
 
   bySlug: publicQuery
     .input(z.object({ slug: z.string() }))

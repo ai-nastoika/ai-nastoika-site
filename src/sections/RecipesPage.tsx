@@ -42,9 +42,9 @@ const OTHER_CATEGORIES = [
 const categories = [...MAIN_CATEGORIES, ...OTHER_CATEGORIES];
 
 const sortOptions = [
+  { id: "new", label: "Сначала новые" },
   { id: "popular", label: "По популярности" },
   { id: "rating", label: "По рейтингу" },
-  { id: "new", label: "Сначала новые" },
   { id: "time", label: "По времени настаивания" },
 ];
 
@@ -98,7 +98,7 @@ export default function RecipesPage() {
     });
   }
 
-  const [sortBy, setSortBy] = useState("popular");
+  const [sortBy, setSortBy] = useState("new");
   const [likedIds, setLikedIds] = useState<number[]>([2, 5]);
   const [showSort, setShowSort] = useState(false);
   const [showOther, setShowOther] = useState(false);
@@ -135,8 +135,10 @@ export default function RecipesPage() {
   });
 
   filtered = [...filtered].sort((a, b) => {
-    if (sortBy === "rating") return parseFloat(b.rating as unknown as string) - parseFloat(a.rating as unknown as string);
-    if (sortBy === "popular") return (b.reviews ?? 0) - (a.reviews ?? 0);
+    const pa = a.positiveReviews ?? 0, pb = b.positiveReviews ?? 0;
+    const va = a.views ?? 0, vb = b.views ?? 0;
+    if (sortBy === "rating") return pb - pa || vb - va || b.id - a.id;
+    if (sortBy === "popular") return vb - va || pb - pa || b.id - a.id;
     if (sortBy === "time") return parseInt(a.time ?? "0") - parseInt(b.time ?? "0");
     return b.id - a.id;
   });

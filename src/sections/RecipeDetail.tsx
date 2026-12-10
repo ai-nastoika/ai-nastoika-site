@@ -41,6 +41,19 @@ export default function RecipeDetail() {
   const { data: apiRecipe, isLoading } = trpc.recipe.bySlug.useQuery({ slug: slug! }, { enabled: !!slug });
   const recipe = apiRecipe ?? null;
 
+  // Считаем просмотр рецепта один раз за вкладку (роботы JS не исполняют)
+  const viewMutation = trpc.recipe.view.useMutation();
+  useEffect(() => {
+    if (!slug || !recipe) return;
+    const key = `rv:${slug}`;
+    try {
+      if (sessionStorage.getItem(key)) return;
+      sessionStorage.setItem(key, "1");
+    } catch { /* storage недоступен — считаем как есть */ }
+    viewMutation.mutate({ slug });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [slug, !!recipe]);
+
   const { isLoggedIn } = useAuth();
   const utils = trpc.useUtils();
   const [shareCopied, setShareCopied] = useState(false);
