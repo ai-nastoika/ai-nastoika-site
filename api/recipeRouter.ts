@@ -113,14 +113,14 @@ function buildRecipeImagePrompt(input: { title: string; category?: string; categ
   const ing = input.ingredients.filter(Boolean).slice(0, 6).join(", ");
   return [
     `Professional food and drink photography, wide landscape shot taken from a distance: ${bottle} of homemade ${input.categoryLabel || "infused"} spirit "${input.title}" standing on a table,`,
-    "next to it a small elegant filled glass and a plate with an appetizer that pairs well with this drink.",
+    "Right next to the bottle on the table stand exactly two small elegant glasses (two shot glasses / rummers) filled with the drink, placed directly on the tabletop beside the bottle, not on a plate; separately, a plate with an appetizer that pairs well with this drink.",
     "The drink inside the bottle and the glass is a clear, perfectly strained liquid, uniform colour, with absolutely nothing floating or sitting inside: no berries, no fruit, no herbs, no spices, no sediment.",
     ing ? `The colour of the liquid suits these ingredients: ${ing}. A few of these fresh ingredients may lie on the table beside the bottle as decoration, never inside the bottle or glass.` : "",
     input.subtitle ? `Mood: ${input.subtitle}.` : "",
     `On the table: ${props}.`,
     `Setting, clearly visible in the background with depth: ${ambience}.`,
     "The bottle is not too close to the camera: show the whole table and a lot of the surrounding space with soft background blur. Natural atmospheric light, realistic, high detail, appetizing.",
-    "No text, no letters, no logos, no people, no watermark.",
+    "The bottle and the glasses are completely plain and clean: no labels, no stickers, no inscriptions, no writing, no logos or embossed lettering on the bottle, stopper or glasses. No text or letters anywhere in the image, no people, no watermark.",
   ].filter(Boolean).join(" ");
 }
 
