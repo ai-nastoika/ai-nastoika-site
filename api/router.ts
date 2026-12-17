@@ -313,9 +313,9 @@ export const appRouter = router({
       }),
 
     updateProfile: authedProcedure
-      .input(z.object({ name: z.string().min(1).optional() }))
+      .input(z.object({ name: z.string().trim().min(2, "Имя должно быть не короче 2 символов").max(50, "Имя слишком длинное — максимум 50 символов").optional() }))
       .mutation(async ({ input, ctx }) => {
-        await db.update(users).set({ name: input.name }).where(eq(users.id, ctx.userId));
+        if (input.name) await db.update(users).set({ name: input.name }).where(eq(users.id, ctx.userId));
         return { success: true };
       }),
 

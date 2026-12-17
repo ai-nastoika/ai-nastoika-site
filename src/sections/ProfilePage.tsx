@@ -140,6 +140,12 @@ export default function ProfilePage() {
   // Phone / 2FA state
   const [phoneInput, setPhoneInput] = useState("");
   const [smsCode, setSmsCode] = useState("");
+  const [nameInput, setNameInput] = useState<string | null>(null);
+  const [nameMsg, setNameMsg] = useState<{ ok: boolean; text: string } | null>(null);
+  const updateProfileMutation = trpc.auth.updateProfile.useMutation({
+    onSuccess: () => { utils.auth.me.invalidate(); setNameMsg({ ok: true, text: "Имя сохранено" }); },
+    onError: (err) => setNameMsg({ ok: false, text: err.message }),
+  });
   const [phoneStep, setPhoneStep] = useState<"input" | "code" | "done">(phoneVerified ? "done" : "input");
   const [phoneError, setPhoneError] = useState("");
   const [phoneSuccess, setPhoneSuccess] = useState("");
@@ -1052,12 +1058,12 @@ export default function ProfilePage() {
               <div className="space-y-4">
                 <div>
                   <label className="block text-base font-medium mb-1.5" style={{ color: "var(--text-muted)", fontFamily: "var(--font-body)" }}>Имя</label>
-                  <input type="text" defaultValue={userData.name} className="w-full rounded-lg px-4 py-2.5 text-base outline-none" style={{ background: "var(--bg-primary)", border: "1px solid var(--border)", color: "var(--text-primary)", fontFamily: "var(--font-body)" }} />
+                  <input type="text" value={nameInput ?? userData.name} maxLength={50} onChange={(e) => { setNameInput(e.target.value); setNameMsg(null); }} className="w-full rounded-lg px-4 py-2.5 text-base outline-none" style={{ background: "var(--bg-primary)", border: "1px solid var(--border)", color: "var(--text-primary)", fontFamily: "var(--font-body)" }} />
                 </div>
                 <div>
                   <label className="block text-base font-medium mb-1.5" style={{ color: "var(--text-muted)", fontFamily: "var(--font-body)" }}>Email</label>
                   <div className="flex items-center gap-2">
-                    <input type="email" defaultValue={userData.email} className="w-full rounded-lg px-4 py-2.5 text-base outline-none" style={{ background: "var(--bg-primary)", border: "1px solid var(--border)", color: "var(--text-primary)", fontFamily: "var(--font-body)" }} />
+                    <input type="email" value={userData.email} readOnly title="Адрес почты изменить нельзя" className="w-full rounded-lg px-4 py-2.5 text-base outline-none opacity-70" style={{ background: "var(--bg-primary)", border: "1px solid var(--border)", color: "var(--text-primary)", fontFamily: "var(--font-body)" }} />
                     {emailVerified ? (
                       <span className="flex items-center gap-1 text-sm shrink-0 px-2 py-1 rounded" style={{ background: "#dcfce7", color: "#166534" }}>
                         <CheckCircle2 size={14} /> Подтверждён
@@ -1069,9 +1075,17 @@ export default function ProfilePage() {
                     )}
                   </div>
                 </div>
-                <button className="rounded-lg px-5 py-2.5 text-base font-medium text-white transition-all hover:scale-105" style={{ background: "var(--accent)", fontFamily: "var(--font-body)" }}>
-                  Сохранить изменения
-                </button>
+                <div className="flex items-center gap-3 flex-wrap">
+                  <button
+                    onClick={() => { setNameMsg(null); updateProfileMutation.mutate({ name: (nameInput ?? userData.name).trim() }); }}
+                    disabled={updateProfileMutation.isPending || nameInput === null || nameInput.trim() === userData.name}
+                    className="rounded-lg px-5 py-2.5 text-base font-medium text-white transition-all hover:scale-105 disabled:opacity-50 disabled:hover:scale-100"
+                    style={{ background: "var(--accent)", fontFamily: "var(--font-body)" }}
+                  >
+                    {updateProfileMutation.isPending ? "Сохраняю…" : "Сохранить изменения"}
+                  </button>
+                  {nameMsg && <span className="text-sm" style={{ color: nameMsg.ok ? "#166534" : "#b91c1c", fontFamily: "var(--font-body)" }}>{nameMsg.text}</span>}
+                </div>
               </div>
             </div>
 

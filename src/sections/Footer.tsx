@@ -3,6 +3,7 @@ import { Heart, Apple, Play } from "lucide-react";
 import { Link } from "react-router";
 import InstallAppModal from "@/components/InstallAppModal";
 import { DonateModal } from "@/components/DonateModal";
+import BookmarkButton from "@/components/BookmarkButton";
 
 export default function Footer() {
   const [installModal, setInstallModal] = useState<"ios" | "android" | null>(null);
@@ -35,6 +36,7 @@ export default function Footer() {
             <button onClick={() => setDonateOpen(true)} className="flex items-center gap-1 transition-opacity hover:opacity-70">
               <Heart size={16} style={{ color: "var(--accent)" }} /> Поддержать
             </button>
+            <BookmarkButton />
           </div>
         </div>
 
