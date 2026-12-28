@@ -37,6 +37,7 @@ import { distillerConsultRouter } from "./distillerConsultRouter";
 import { placeParserRouter } from "./placeParser";
 import { submissionRouter } from "./submissionRouter";
 import { siteSettingsRouter } from "./siteSettingsRouter";
+import { notifyNewComment } from "./lib/commentAlert";
 
 // ─── Email уведомление админу ───
 async function notifyAdmin(subject: string, html: string) {
@@ -620,12 +621,26 @@ export const appRouter = router({
       )
       .mutation(async ({ input, ctx }) => {
         if (!input.recipeId && !input.placeId) throw new Error("Нужно указать recipeId или placeId");
-        await db.insert(comments).values({
-          recipeId: input.recipeId ?? null,
-          placeId: input.placeId ?? null,
-          userId: ctx.userId,
+        const [{ id: commentId }] = await db
+          .insert(comments)
+          .values({
+            recipeId: input.recipeId ?? null,
+            placeId: input.placeId ?? null,
+            userId: ctx.userId,
+            text: input.text,
+            rating: input.rating ?? null,
+          })
+          .$returningId();
+
+        // Отзыв публикуется сразу; админу уходит копия в Telegram с кнопкой «Удалить».
+        // Не ждём отправки и не даём ей уронить ответ пользователю.
+        void notifyNewComment({
+          commentId,
+          recipeId: input.recipeId,
+          placeId: input.placeId,
+          authorName: ctx.user.name || ctx.user.email?.split("@")[0] || "Без имени",
           text: input.text,
-          rating: input.rating ?? null,
+          rating: input.rating,
         });
         return { success: true };
       }),

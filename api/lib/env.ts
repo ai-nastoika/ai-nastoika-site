@@ -35,6 +35,9 @@ export const env = {
   // трекере просто не показывается. TELEGRAM_API_BASE — на случай, если с
   // сервера api.telegram.org недоступен и нужен свой прокси/зеркало.
   telegramBotToken: process.env.TELEGRAM_BOT_TOKEN ?? "",
+  // Куда слать админские уведомления (новые отзывы). Список chat_id через запятую;
+  // плюс всегда получают те админы сайта, кто привязал Telegram в трекере.
+  adminTelegramChatIds: (process.env.ADMIN_TELEGRAM_CHAT_IDS ?? "").split(",").map((x) => x.trim()).filter(Boolean),
   telegramApiBase: (process.env.TELEGRAM_API_BASE || "https://api.telegram.org").replace(/\/+$/, ""),
   // ЮKassa (пополнение баланса личного кабинета) — не required(), т.к. без них
   // сайт должен продолжать работать, просто пополнение будет недоступно.

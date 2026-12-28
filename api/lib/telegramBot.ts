@@ -11,7 +11,8 @@
  */
 import { and, asc, desc, eq, gt, like, ne, or } from "drizzle-orm";
 import { getDb } from "../queries/connection";
-import { infusions, infusionStages, recipes, users } from "@db/schema";
+import { comments, infusions, infusionStages, recipes, users } from "@db/schema";
+import { isAdminChat } from "./adminAlerts";
 import { answerCallbackQuery, editMessageKeyboard, escapeHtml, sendTelegramMessage, type InlineKeyboard } from "./telegram";
 import { stageActionRows } from "./telegramKeyboards";
 import { findOpenStageOfUser, markStageDone, postponeStageOneDay } from "./stageActions";
@@ -173,13 +174,31 @@ async function handleCallback(cq: NonNullable<TgUpdate["callback_query"]>): Prom
     return;
   }
   const chatId = String(chatIdRaw);
-  const m = /^([dp]):(\d{1,12})$/.exec(typeof cq.data === "string" ? cq.data : "");
+  const m = /^([dpx]):(\d{1,12})$/.exec(typeof cq.data === "string" ? cq.data : "");
   if (!m) {
     await answerCallbackQuery(cqId);
     return;
   }
   const action = m[1];
   const stageId = Number(m[2]);
+
+  // «🗑 Удалить» под уведомлением о новом отзыве — только из чатов админов.
+  if (action === "x") {
+    if (!(await isAdminChat(chatId))) {
+      await answerCallbackQuery(cqId, "Нет прав");
+      return;
+    }
+    await getDb().delete(comments).where(eq(comments.id, stageId));
+    await answerCallbackQuery(cqId, "🗑 Отзыв удалён");
+    const mid = cq.message?.message_id;
+    const kb = cq.message?.reply_markup?.inline_keyboard;
+    if (typeof mid === "number" && Array.isArray(kb)) {
+      // Оставляем только ссылку «Открыть» (у неё нет callback_data), кнопку удаления убираем.
+      const rest = kb.map((row) => row.filter((b) => !b.callback_data)).filter((row) => row.length > 0);
+      await editMessageKeyboard(chatId, mid, rest as InlineKeyboard);
+    }
+    return;
+  }
 
   const user = await findUserByChat(chatId);
   if (!user) {
