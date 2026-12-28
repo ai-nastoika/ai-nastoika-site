@@ -10,6 +10,7 @@ import Stats from "./sections/Stats";
 import Tools from "./sections/Tools";
 import Recipes from "./sections/Recipes";
 import RecentRecipes from "./sections/RecentRecipes";
+import LatestReviews from "./sections/LatestReviews";
 import Footer from "./sections/Footer";
 import BarMapPreview from "./sections/BarMapPreview";
 import VinokurPreview from "./sections/VinokurPreview";
@@ -73,6 +74,7 @@ function HomePage() {
       <BarMapPreview />
       <VinokurPreview />
       <Recipes />
+      <LatestReviews />
       <RecentRecipes />
     </main>
   );

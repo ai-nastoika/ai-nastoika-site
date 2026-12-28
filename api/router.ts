@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { listRecentConversations, finishConversation, resumeConversation } from "./lib/aiConversations";
 import { router, publicProcedure, authedProcedure, db, users, recipes, createToken, bcrypt } from "./trpc";
-import { eq, and, count, desc, sql, getTableColumns } from "drizzle-orm";
+import { eq, and, count, desc, sql, getTableColumns, isNotNull } from "drizzle-orm";
 import { comments, commentLikes, feedback, transactions, users as usersFull, places } from "../db/schema";
 // ^ users из "./trpc" — устаревшая копия схемы без free_requests_left/balance_kopecks
 //   (см. api/trpc.ts). usersFull — актуальная таблица из db/schema.ts, с этими полями.
@@ -494,6 +494,67 @@ export const appRouter = router({
         }
         return summary;
       }),
+
+    /* Лента свежих отзывов для главной: только отзывы к рецептам, у которых есть
+       оценка-рюмка и текст. От одного рецепта берём самый свежий отзыв — чтобы
+       лента не превратилась в обсуждение одного рецепта. Имя сокращаем до
+       «Алексей И.»: на главной его видят все, незачем показывать фамилию целиком. */
+    latestReviews: publicProcedure.query(async () => {
+      const rows = await db
+        .select({
+          id: comments.id,
+          text: comments.text,
+          rating: comments.rating,
+          createdAt: comments.createdAt,
+          userName: users.name,
+          guestName: comments.authorName,
+          recipeTitle: recipes.title,
+          recipeSlug: recipes.slug,
+          recipeImage: recipes.heroImage,
+        })
+        .from(comments)
+        .innerJoin(recipes, eq(comments.recipeId, recipes.id))
+        .leftJoin(users, eq(comments.userId, users.id))
+        .where(and(isNotNull(comments.recipeId), isNotNull(comments.rating)))
+        .orderBy(desc(comments.createdAt))
+        .limit(40);
+
+      const shortName = (full: string | null) => {
+        const parts = (full ?? "").trim().split(/\s+/).filter(Boolean);
+        if (parts.length === 0) return "Гость";
+        return parts.length > 1 ? `${parts[0]} ${parts[1][0].toUpperCase()}.` : parts[0];
+      };
+      const excerpt = (t: string) => {
+        const clean = t.replace(/\s+/g, " ").trim();
+        if (clean.length <= 130) return clean;
+        const cut = clean.slice(0, 130);
+        return cut.slice(0, Math.max(cut.lastIndexOf(" "), 80)).replace(/[\s,.;:!?-]+$/, "") + "…";
+      };
+
+      const seen = new Set<string>();
+      const out: {
+        id: number; text: string; rating: "green" | "yellow" | "red"; createdAt: Date;
+        author: string; recipeTitle: string; recipeSlug: string; recipeImage: string | null;
+      }[] = [];
+      for (const r of rows) {
+        if (seen.has(r.recipeSlug)) continue;
+        if (r.rating !== "green" && r.rating !== "yellow" && r.rating !== "red") continue;
+        if (!r.text.trim()) continue;
+        seen.add(r.recipeSlug);
+        out.push({
+          id: r.id,
+          text: excerpt(r.text),
+          rating: r.rating,
+          createdAt: r.createdAt,
+          author: shortName(r.userName ?? r.guestName),
+          recipeTitle: r.recipeTitle,
+          recipeSlug: r.recipeSlug,
+          recipeImage: r.recipeImage,
+        });
+        if (out.length >= 6) break;
+      }
+      return out;
+    }),
 
     /* Комментарии пользователя — сразу с названием, картинкой и адресом рецепта/места.
        Раньше личный кабинет ради этих подписей скачивал ВСЕ рецепты сайта (с текстами
