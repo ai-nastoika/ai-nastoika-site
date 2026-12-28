@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
+import { Switch } from "@/components/ui/switch";
 import {
   Dialog,
   DialogContent,
@@ -189,6 +190,31 @@ export default function AdminPage() {
   }
 
   return <AdminPanel />;
+}
+
+/* Переключатель праздничного раздела на главной. Содержимое раздела зашито в
+   src/sections/HolidayHero.tsx; здесь только включить/выключить. */
+function HolidayHeroToggle() {
+  const utils = trpc.useUtils();
+  const { data } = trpc.siteSettings.get.useQuery();
+  const set = trpc.siteSettings.setHolidayHero.useMutation({
+    onSuccess: () => utils.siteSettings.get.invalidate(),
+    onError: (err) => alert("Не удалось переключить: " + err.message),
+  });
+  const on = data?.holidayHero ?? false;
+  return (
+    <div className="mb-6 flex items-center justify-between gap-4 rounded-xl p-4" style={{ background: "var(--bg-card)", border: "1px solid var(--border)" }}>
+      <div>
+        <div className="font-semibold" style={{ color: "var(--text-primary)", fontFamily: "var(--font-body)" }}>
+          Праздничный раздел на главной
+        </div>
+        <div className="text-sm" style={{ color: "var(--text-secondary)", fontFamily: "var(--font-body)" }}>
+          {on ? "Сейчас показывается первым блоком главной страницы." : "Сейчас выключен — главная выглядит как обычно."}
+        </div>
+      </div>
+      <Switch checked={on} disabled={!data || set.isPending} onCheckedChange={(v) => set.mutate({ enabled: v })} aria-label="Праздничный раздел на главной" />
+    </div>
+  );
 }
 
 function AdminPanel() {
@@ -631,6 +657,8 @@ function AdminPanel() {
             )}
           </div>
         )}
+
+        {isAdmin && <HolidayHeroToggle />}
 
         <Tabs value={tab} onValueChange={setTab}>
           <TabsList className="mb-6 flex-wrap">

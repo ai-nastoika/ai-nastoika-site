@@ -3,6 +3,8 @@ import { createBrowserRouter, RouterProvider, Outlet } from "react-router";
 import AgeGate from "./sections/AgeGate";
 import Header from "./sections/Header";
 import Hero from "./sections/Hero";
+import HolidayHero from "./sections/HolidayHero";
+import { useHolidayHero } from "./hooks/useHolidayHero";
 import About from "./sections/About";
 import Stats from "./sections/Stats";
 import Tools from "./sections/Tools";
@@ -59,8 +61,10 @@ const fontMap: Record<string, { heading: string; body: string }> = {
 };
 
 function HomePage() {
+  const holiday = useHolidayHero();
   return (
     <main>
+      {holiday && <HolidayHero />}
       <Hero />
       <Stats />
       <About />

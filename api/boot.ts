@@ -24,6 +24,7 @@ function extForMime(mimeType: string): string {
   return mimeType === "image/png" ? ".png" : mimeType === "image/webp" ? ".webp" : ".jpg";
 }
 import { recordVisit } from "./lib/visitCounter";
+import { isHolidayHeroOn } from "./lib/siteSettings";
 import { chargeImageRequest, refundAiRequest, logAiUsage, logAiFailure, LABEL_MAX_REVISIONS } from "./lib/aiAccess";
 import { jwtVerify } from "jose";
 import { getDb } from "./queries/connection";
@@ -1174,6 +1175,15 @@ app.get("*", async (c) => {
         page = await injectListingBody(page, staticPath);
       } catch (err) {
         console.error("[seo-body] не удалось собрать текст страницы:", staticPath, err);
+      }
+      // Праздничный раздел на главной: флаг кладём в страницу заранее, чтобы
+      // он появлялся сразу, а не «выталкивал» контент вниз после загрузки.
+      if (staticPath === "/") {
+        try {
+          if (await isHolidayHeroOn()) page = page.replace("</head>", "<script>window.__HOLIDAY__=1</script></head>");
+        } catch (err) {
+          console.error("[holiday] не удалось прочитать настройку:", err);
+        }
       }
       return c.html(page);
     }

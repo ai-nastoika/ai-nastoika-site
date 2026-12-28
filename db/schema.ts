@@ -641,3 +641,10 @@ export const visitDedup = mysqlTable("visit_dedup", {
   hash: varchar("hash", { length: 64 }).primaryKey(),
   day: varchar("day", { length: 10 }).notNull(),
 });
+
+// Простые переключатели сайта «ключ → значение» (например, праздничный раздел
+// на главной). Чтение/запись — api/lib/siteSettings.ts.
+export const siteSettings = mysqlTable("site_settings", {
+  key: varchar("key", { length: 64 }).primaryKey(),
+  value: varchar("value", { length: 255 }).notNull().default(""),
+});

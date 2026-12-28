@@ -36,6 +36,7 @@ import { recipeParserRouter } from "./recipeParser";
 import { distillerConsultRouter } from "./distillerConsultRouter";
 import { placeParserRouter } from "./placeParser";
 import { submissionRouter } from "./submissionRouter";
+import { siteSettingsRouter } from "./siteSettingsRouter";
 
 // ─── Email уведомление админу ───
 async function notifyAdmin(subject: string, html: string) {
@@ -773,6 +774,7 @@ export const appRouter = router({
   notify: notifyRouter,
   infusionConsult: infusionConsultRouter,
   adminStats: adminStatsRouter,
+  siteSettings: siteSettingsRouter,
   balance: balanceRouter,
   donation: donationRouter,
 
