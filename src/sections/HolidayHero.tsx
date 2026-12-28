@@ -57,7 +57,7 @@ function Garland() {
   return (
     <div className="holiday-garland" aria-hidden="true">
       <svg viewBox={`0 0 100 ${BASE + SAG + 4}`} preserveAspectRatio="none" width="100%" height={BASE + SAG + 4}>
-        <path d={path} fill="none" stroke="#1b2540" strokeWidth="2" vectorEffect="non-scaling-stroke" />
+        <path d={path} fill="none" className="holiday-wire" strokeWidth="2" vectorEffect="non-scaling-stroke" />
       </svg>
       {bulbs.map((b, i) => (
         <span
@@ -89,6 +89,18 @@ function Snow() {
     let raf = 0;
     let visible = true;
     let last = performance.now();
+    let color = "#fff";
+
+    // Светлая тема — снежинки голубовато-серые (белые на светлом не видны), тёмная — белые.
+    const pickColor = () => {
+      const bg = getComputedStyle(document.documentElement).getPropertyValue("--bg-primary").trim();
+      const m = /^#([0-9a-f]{6})$/i.exec(bg);
+      const lum = m ? (parseInt(m[1].slice(0, 2), 16) * 0.299 + parseInt(m[1].slice(2, 4), 16) * 0.587 + parseInt(m[1].slice(4), 16) * 0.114) : 255;
+      color = lum > 140 ? "#8fb0d9" : "#ffffff";
+    };
+    pickColor();
+    const mo = new MutationObserver(pickColor);
+    mo.observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
 
     const make = (initial: boolean): Flake => ({
       x: Math.random() * w,
@@ -126,7 +138,7 @@ function Snow() {
         const x = f.x + Math.sin(f.phase) * f.sway;
         if (f.y > h + 10) Object.assign(f, make(false));
         ctx.globalAlpha = f.a;
-        ctx.fillStyle = "#fff";
+        ctx.fillStyle = color;
         ctx.beginPath();
         ctx.arc(x, f.y, f.r, 0, Math.PI * 2);
         ctx.fill();
@@ -144,6 +156,7 @@ function Snow() {
       cancelAnimationFrame(raf);
       ro.disconnect();
       io.disconnect();
+      mo.disconnect();
     };
   }, []);
 
@@ -200,29 +213,29 @@ export default function HolidayHero() {
 }
 
 const CSS = `
-.holiday-hero{background:linear-gradient(165deg,#0e1a33 0%,#1b2b4f 55%,#3b2030 100%);color:#fff;min-height:420px}
-.holiday-glow{position:absolute;border-radius:9999px;filter:blur(70px);opacity:.35;pointer-events:none}
-.holiday-glow-a{width:340px;height:340px;background:#f3c969;top:-120px;right:8%}
-.holiday-glow-b{width:300px;height:300px;background:#e0526b;bottom:-120px;left:-60px}
+.holiday-hero{background:linear-gradient(180deg,var(--bg-primary) 0%,var(--surface) 100%);color:var(--text-primary);min-height:420px;border-bottom:1px solid var(--border)}
+.holiday-glow{position:absolute;border-radius:9999px;filter:blur(80px);opacity:.18;pointer-events:none}
+.holiday-glow-a{width:340px;height:340px;background:var(--accent-light);top:-120px;right:8%}
+.holiday-glow-b{width:300px;height:300px;background:var(--accent);bottom:-140px;left:-60px}
 .holiday-garland{position:absolute;left:0;right:0;top:0;height:34px;pointer-events:none;z-index:2}
 .holiday-garland svg{position:absolute;inset:0}
+.holiday-wire{stroke:var(--text-muted)}
 .holiday-bulb{position:absolute;width:9px;height:13px;margin-left:-4.5px;border-radius:50% 50% 55% 55%;background:currentColor;
-  box-shadow:0 0 10px 3px currentColor;animation:holiday-twinkle 2.2s ease-in-out infinite}
-.holiday-bulb::before{content:"";position:absolute;left:2px;top:-4px;width:5px;height:5px;background:#1b2540;border-radius:1px}
-@keyframes holiday-twinkle{0%,100%{opacity:1;filter:brightness(1.15)}50%{opacity:.35;filter:brightness(.7)}}
+  box-shadow:0 0 8px 2px currentColor;animation:holiday-twinkle 2.2s ease-in-out infinite}
+.holiday-bulb::before{content:"";position:absolute;left:2px;top:-4px;width:5px;height:5px;background:var(--text-muted);border-radius:1px}
+@keyframes holiday-twinkle{0%,100%{opacity:1;filter:brightness(1.1)}50%{opacity:.4;filter:brightness(.8)}}
 .holiday-badge{display:inline-flex;align-items:center;gap:8px;border-radius:9999px;padding:6px 16px;font-size:.9rem;font-weight:500;margin-bottom:20px;
-  background:rgba(255,255,255,.1);border:1px solid rgba(243,201,105,.55);color:#f3c969;font-family:var(--font-body)}
-.holiday-title{font-family:var(--font-heading);font-weight:700;line-height:1.2;margin-bottom:18px;color:#fff;
-  font-size:clamp(1.75rem,4.2vw,2.75rem);text-shadow:0 2px 18px rgba(0,0,0,.35)}
-.holiday-text{font-family:var(--font-body);line-height:1.75;color:rgba(255,255,255,.88);max-width:34rem;margin-bottom:28px;font-size:1.05rem}
+  background:var(--bg-card);border:1px solid var(--border);color:var(--accent);font-family:var(--font-body)}
+.holiday-title{font-family:var(--font-heading);font-weight:700;line-height:1.2;margin-bottom:18px;color:var(--text-primary);
+  font-size:clamp(1.75rem,4.2vw,2.75rem)}
+.holiday-text{font-family:var(--font-body);line-height:1.75;color:var(--text-secondary);max-width:34rem;margin-bottom:28px;font-size:1.05rem}
 .holiday-btn{display:inline-flex;align-items:center;gap:8px;border-radius:12px;padding:10px 20px;font-weight:500;font-family:var(--font-body);
   transition:transform .15s ease}
 .holiday-btn:hover{transform:scale(1.05)}
-.holiday-btn-primary{background:#f3c969;color:#2a1b0a}
-.holiday-btn-ghost{background:rgba(255,255,255,.1);color:#fff;border:1px solid rgba(255,255,255,.4)}
-.holiday-note{margin-top:22px;font-size:.78rem;color:rgba(255,255,255,.6);font-family:var(--font-body);max-width:34rem}
-.holiday-photo{position:relative;border-radius:18px;overflow:hidden;border:2px solid rgba(243,201,105,.6);
-  box-shadow:0 0 0 6px rgba(255,255,255,.06),0 24px 60px rgba(0,0,0,.5),0 0 60px rgba(243,201,105,.18)}
+.holiday-btn-primary{background:var(--accent);color:#fff}
+.holiday-btn-ghost{background:var(--bg-card);color:var(--text-primary);border:1px solid var(--border)}
+.holiday-note{margin-top:22px;font-size:.78rem;color:var(--text-muted);font-family:var(--font-body);max-width:34rem}
+.holiday-photo{position:relative;border-radius:16px;overflow:hidden;border:1px solid var(--border);box-shadow:0 20px 50px rgba(0,0,0,.18)}
 .holiday-bokeh{position:absolute;inset:0;pointer-events:none;mix-blend-mode:screen;
   background:radial-gradient(circle at 12% 18%,rgba(255,214,120,.45) 0 7px,transparent 8px),
   radial-gradient(circle at 86% 12%,rgba(255,120,140,.4) 0 10px,transparent 11px),
@@ -232,7 +245,7 @@ const CSS = `
   animation:holiday-bokeh 4s ease-in-out infinite alternate}
 @keyframes holiday-bokeh{from{opacity:.55}to{opacity:1}}
 .holiday-year{position:absolute;right:-6px;bottom:-16px;padding:6px 18px;border-radius:12px;font-weight:700;font-size:1.5rem;letter-spacing:.06em;
-  color:#2a1b0a;background:linear-gradient(135deg,#f6d77f,#e0a93a);box-shadow:0 8px 24px rgba(0,0,0,.4);font-family:var(--font-heading)}
+  color:#fff;background:var(--accent);box-shadow:0 8px 24px rgba(0,0,0,.25);font-family:var(--font-heading)}
 @media (prefers-reduced-motion:reduce){.holiday-bulb,.holiday-bokeh{animation:none}}
 @media (max-width:640px){.holiday-bulb{width:7px;height:10px;margin-left:-3.5px}}
 `;

@@ -6,7 +6,6 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
-import { Switch } from "@/components/ui/switch";
 import {
   Dialog,
   DialogContent,
@@ -212,7 +211,24 @@ function HolidayHeroToggle() {
           {on ? "Сейчас показывается первым блоком главной страницы." : "Сейчас выключен — главная выглядит как обычно."}
         </div>
       </div>
-      <Switch checked={on} disabled={!data || set.isPending} onCheckedChange={(v) => set.mutate({ enabled: v })} aria-label="Праздничный раздел на главной" />
+      <button
+        type="button"
+        role="switch"
+        aria-checked={on}
+        aria-label="Праздничный раздел на главной"
+        disabled={!data || set.isPending}
+        onClick={() => set.mutate({ enabled: !on })}
+        className="inline-flex shrink-0 items-center gap-3 rounded-full px-2 py-1.5 text-sm font-medium transition-opacity disabled:opacity-50"
+        style={{ background: on ? "var(--accent)" : "var(--surface)", color: on ? "#fff" : "var(--text-secondary)", border: "1px solid var(--border)", fontFamily: "var(--font-body)" }}
+      >
+        <span className="pl-2">{on ? "Включён" : "Выключен"}</span>
+        <span className="relative h-6 w-11 rounded-full" style={{ background: on ? "rgba(255,255,255,.35)" : "var(--border)" }}>
+          <span
+            className="absolute top-0.5 h-5 w-5 rounded-full bg-white shadow transition-all"
+            style={{ left: on ? "22px" : "2px" }}
+          />
+        </span>
+      </button>
     </div>
   );
 }
