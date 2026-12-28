@@ -17,8 +17,8 @@ const HOLIDAY = {
     "Команда «Ай, настойка!» поздравляет вас и желает тёплого стола, тихих вечеров и добрых друзей рядом. " +
     "Ягоды, пряности и немного терпения — и к празднику у вас в графине своё, домашнее. " +
     "Загляните в рецепты для праздничного стола или сделайте подарочную этикетку со своим поздравлением.",
-  image: "/tasting-flight.png",
-  imageAlt: "Праздничный стол: графин и рюмки с домашними настойками, вишня, мята и корица",
+  image: "/holiday-newyear.jpg",
+  imageAlt: "Новогодний стол: графин и две рюмки настойки, ёлка с огнями, свечи, орехи, клюква и апельсины",
   imageCaption: "2027",
   buttons: [
     { label: "Рецепты к празднику", to: "/recipes", primary: true },
@@ -201,8 +201,7 @@ export default function HolidayHero() {
 
           <div className="relative">
             <div className="holiday-photo">
-              <img src={HOLIDAY.image} alt={HOLIDAY.imageAlt} width={1200} height={669} className="w-full h-auto block" />
-              <div className="holiday-bokeh" aria-hidden="true" />
+              <img src={HOLIDAY.image} alt={HOLIDAY.imageAlt} width={1600} height={900} className="w-full h-auto block" />
             </div>
             <div className="holiday-year" aria-hidden="true">{HOLIDAY.imageCaption}</div>
           </div>
