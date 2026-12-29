@@ -7,6 +7,7 @@
    AI_API_KEY       — обязательна
    AI_API_URL       — по умолчанию https://api.openai.com/v1/chat/completions
    AI_MODEL         — основная модель, по умолчанию gpt-4o-mini
+   AI_DISABLE_THINKING — «0» вернёт режим рассуждений моделям Qwen (по умолчанию выключен).
    AI_MODEL_FALLBACK — необязательна. Если задана и основная модель упала
                         (сетевая ошибка, 4xx/5xx от провайдера) — автоматически
                         пробуем эту модель тем же ключом/URL, без участия пользователя.
@@ -39,6 +40,11 @@ async function callModel(
 ): Promise<{ answer: string; tokensUsed: number }> {
   const body: Record<string, unknown> = { model, messages, temperature, max_tokens: maxTokens };
   if (jsonMode) body.response_format = { type: "json_object" };
+  // Qwen через шлюз по умолчанию «думает» (reasoning_content): на коротком запросе
+  // это +15 секунд, а на длинном рассуждения съедают весь max_tokens, и ответ
+  // обрывается или не укладывается в тайм-аут nginx. Нашему JSON/тексту они не нужны.
+  // Отключить это отключение: AI_DISABLE_THINKING=0 в .env.
+  if (/qwen/i.test(model) && process.env.AI_DISABLE_THINKING !== "0") body.enable_thinking = false;
 
   const res = await fetch(apiUrl, {
     method: "POST",
