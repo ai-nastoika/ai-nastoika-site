@@ -425,6 +425,9 @@ export const users = mysqlTable("users", {
   telegramLinkExpires: timestamp("telegram_link_expires"),
   notifyEmail: int("notify_email").default(1).notNull(),
   notifyTelegram: int("notify_telegram").default(1).notNull(),
+  // 1 — человек отписался от праздничных/новостных рассылок (ссылка в письме).
+  // Служебные письма (подтверждение почты, сброс пароля) это не затрагивает.
+  newsletterOptout: int("newsletter_optout").default(0).notNull(),
   createdAt: timestamp("created_at").defaultNow().notNull(),
 });
 
@@ -648,3 +651,22 @@ export const siteSettings = mysqlTable("site_settings", {
   key: varchar("key", { length: 64 }).primaryKey(),
   value: varchar("value", { length: 255 }).notNull().default(""),
 });
+
+// Журнал рассылок: одна строка = одно письмо одному человеку в рамках кампании.
+// Уникальность (campaign, user_id) не даёт отправить письмо дважды, даже если
+// нажать «Разослать» повторно; неудачные (failed) повторяются при следующем запуске.
+export const newsletterLog = mysqlTable(
+  "newsletter_log",
+  {
+    id: serial("id").primaryKey(),
+    campaign: varchar("campaign", { length: 64 }).notNull(),
+    userId: bigint("user_id", { mode: "number", unsigned: true }).notNull(),
+    email: varchar("email", { length: 320 }).notNull(),
+    status: varchar("status", { length: 16 }).notNull(), // sent | failed
+    error: varchar("error", { length: 255 }),
+    sentAt: timestamp("sent_at").defaultNow().notNull(),
+  },
+  (table) => ({
+    uniqueCampaignUser: uniqueIndex("newsletter_log_campaign_user").on(table.campaign, table.userId),
+  })
+);

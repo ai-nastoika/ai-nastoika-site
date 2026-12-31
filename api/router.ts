@@ -37,6 +37,7 @@ import { distillerConsultRouter } from "./distillerConsultRouter";
 import { placeParserRouter } from "./placeParser";
 import { submissionRouter } from "./submissionRouter";
 import { siteSettingsRouter } from "./siteSettingsRouter";
+import { newsletterRouter } from "./newsletterRouter";
 import { notifyNewComment } from "./lib/commentAlert";
 
 // ─── Email уведомление админу ───
@@ -851,6 +852,7 @@ export const appRouter = router({
   infusionConsult: infusionConsultRouter,
   adminStats: adminStatsRouter,
   siteSettings: siteSettingsRouter,
+  newsletter: newsletterRouter,
   balance: balanceRouter,
   donation: donationRouter,
 

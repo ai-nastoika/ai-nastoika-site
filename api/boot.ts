@@ -25,6 +25,7 @@ function extForMime(mimeType: string): string {
 }
 import { recordVisit } from "./lib/visitCounter";
 import { isHolidayHeroOn } from "./lib/siteSettings";
+import { setOptout, verifyUnsubscribeToken } from "./lib/newsletter";
 import { chargeImageRequest, refundAiRequest, logAiUsage, logAiFailure, LABEL_MAX_REVISIONS } from "./lib/aiAccess";
 import { jwtVerify } from "jose";
 import { getDb } from "./queries/connection";
@@ -817,6 +818,49 @@ app.post("/api/webhooks/yookassa", async (c) => {
 });
 
 // ─── robots.txt и sitemap.xml — для индексации поисковиками ───
+// ─── Отписка от рассылок ───
+// GET только показывает страницу с кнопкой (почтовые сканеры открывают ссылки
+// из писем сами — отписывать по GET нельзя). POST выполняет отписку; на него же
+// идёт «one-click» из заголовка List-Unsubscribe у Gmail/Mail.ru.
+function unsubscribePage(title: string, text: string, form?: { action: string; button: string }): string {
+  return `<!DOCTYPE html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>${title}</title></head>
+<body style="margin:0;background:#faf6f0;font-family:Arial,Helvetica,sans-serif;color:#2c1810;">
+<div style="max-width:460px;margin:12vh auto;padding:32px 28px;background:#fff;border:1px solid #e8ddd0;border-radius:16px;text-align:center;">
+<h1 style="font-family:Georgia,serif;font-size:24px;margin:0 0 12px;">${title}</h1>
+<p style="color:#6b4c3a;line-height:1.6;margin:0 0 22px;">${text}</p>
+${form ? `<form method="post" action="${form.action}"><button type="submit" style="background:#b87333;color:#fff;border:0;border-radius:10px;padding:12px 24px;font-size:15px;font-weight:bold;cursor:pointer;">${form.button}</button></form>` : ""}
+<p style="margin:22px 0 0;"><a href="/" style="color:#8b5a2b;">На сайт «Ай, настойка!»</a></p></div></body></html>`;
+}
+
+function parseUnsubscribe(c: { req: { query: (k: string) => string | undefined } }): { userId: number; token: string; resub: boolean } | null {
+  const userId = Number(c.req.query("u"));
+  const token = c.req.query("t") ?? "";
+  if (!Number.isInteger(userId) || userId <= 0 || !token || !verifyUnsubscribeToken(userId, token)) return null;
+  return { userId, token, resub: c.req.query("a") === "resub" };
+}
+
+app.get("/unsubscribe", (c) => {
+  const p = parseUnsubscribe(c);
+  if (!p) return c.html(unsubscribePage("Ссылка не подошла", "Ссылка устарела или повреждена. Если вы хотите отписаться, напишите нам: ai-nastoika@mail.ru."), 400);
+  const action = `/unsubscribe?u=${p.userId}&t=${p.token}${p.resub ? "&a=resub" : ""}`;
+  return c.html(
+    p.resub
+      ? unsubscribePage("Вернуть письма?", "Мы будем изредка присылать поздравления и новости сайта.", { action, button: "Да, присылайте" })
+      : unsubscribePage("Отписаться от писем?", "Праздничные поздравления и новости сайта перестанут приходить на вашу почту. Служебные письма (подтверждение почты, сброс пароля) это не затронет.", { action, button: "Отписаться" })
+  );
+});
+
+app.post("/unsubscribe", async (c) => {
+  const p = parseUnsubscribe(c);
+  if (!p) return c.html(unsubscribePage("Ссылка не подошла", "Ссылка устарела или повреждена."), 400);
+  await setOptout(p.userId, !p.resub);
+  return c.html(
+    p.resub
+      ? unsubscribePage("Готово", "Письма снова включены. Спасибо, что вы с нами!")
+      : unsubscribePage("Вы отписаны", `Больше не будем присылать рассылки. Передумали? <a href="/unsubscribe?u=${p.userId}&t=${p.token}&a=resub" style="color:#8b5a2b;">Вернуть письма</a>.`)
+  );
+});
+
 app.get("/robots.txt", (c) => {
   return c.text(
     [

@@ -233,6 +233,80 @@ function HolidayHeroToggle() {
   );
 }
 
+/* Раздел «Рассылка»: предпросмотр письма, тест себе, отправка всем подтверждённым
+   пользователям. Текст письма зашит в api/lib/newsletter.ts (под каждое событие свой). */
+function NewsletterPanel() {
+  const utils = trpc.useUtils();
+  const [showPreview, setShowPreview] = useState(false);
+  const [msg, setMsg] = useState("");
+  const info = trpc.newsletter.info.useQuery(undefined, { refetchInterval: (q) => (q.state.data?.running ? 2000 : false) });
+  const preview = trpc.newsletter.preview.useQuery(undefined, { enabled: showPreview });
+  const test = trpc.newsletter.sendTest.useMutation({
+    onSuccess: (r) => setMsg(`Тестовое письмо отправлено на ${r.to}. Проверьте «Входящие» и «Спам».`),
+    onError: (e) => setMsg("Ошибка: " + e.message),
+  });
+  const sendAll = trpc.newsletter.sendAll.useMutation({
+    onSuccess: () => {
+      setMsg("Рассылка запущена. Страница сама обновляет счётчики.");
+      utils.newsletter.info.invalidate();
+    },
+    onError: (e) => setMsg("Ошибка: " + e.message),
+  });
+  const d = info.data;
+  const card = { background: "var(--bg-card)", border: "1px solid var(--border)" } as const;
+  const btn = "rounded-lg px-4 py-2 text-sm font-medium disabled:opacity-50";
+
+  return (
+    <div className="mb-6 rounded-xl p-4" style={card}>
+      <div className="font-semibold" style={{ color: "var(--text-primary)", fontFamily: "var(--font-body)" }}>
+        Рассылка: поздравление с Новым годом и Рождеством
+      </div>
+      <div className="mt-1 text-sm" style={{ color: "var(--text-secondary)", fontFamily: "var(--font-body)" }}>
+        {d ? (
+          <>
+            Получат: <b>{d.pending}</b> · уже отправлено: <b>{d.sent}</b> · с ошибкой: <b>{d.failed}</b> · отписались: <b>{d.optedOut}</b> · без подтверждённой почты: <b>{d.unverified}</b>
+            {d.running && <span> · <b>идёт отправка…</b></span>}
+          </>
+        ) : (
+          "Загрузка…"
+        )}
+      </div>
+      <div className="mt-3 flex flex-wrap gap-2">
+        <button type="button" className={btn} style={{ background: "var(--surface)", border: "1px solid var(--border)", color: "var(--text-primary)" }} onClick={() => setShowPreview((v) => !v)}>
+          {showPreview ? "Скрыть предпросмотр" : "Предпросмотр письма"}
+        </button>
+        <button type="button" className={btn} style={{ background: "var(--surface)", border: "1px solid var(--border)", color: "var(--text-primary)" }} disabled={test.isPending} onClick={() => { setMsg(""); test.mutate(); }}>
+          {test.isPending ? "Отправляю…" : "Отправить тест мне"}
+        </button>
+        <button
+          type="button"
+          className={btn}
+          style={{ background: "var(--accent)", color: "#fff" }}
+          disabled={!d || d.running || d.pending === 0 || sendAll.isPending}
+          onClick={() => {
+            if (window.confirm(`Отправить письмо ${d?.pending} получателям? Отменить рассылку после запуска нельзя.`)) {
+              setMsg("");
+              sendAll.mutate({ confirm: true });
+            }
+          }}
+        >
+          Разослать всем ({d?.pending ?? "…"})
+        </button>
+      </div>
+      {msg && <div className="mt-2 text-sm" style={{ color: "var(--text-secondary)", fontFamily: "var(--font-body)" }}>{msg}</div>}
+      {showPreview && (
+        <div className="mt-3">
+          {preview.data ? (
+            <iframe title="Предпросмотр письма" srcDoc={preview.data.html} className="w-full rounded-lg" style={{ height: 720, border: "1px solid var(--border)", background: "#faf6f0" }} />
+          ) : (
+            <div className="text-sm" style={{ color: "var(--text-secondary)" }}>Загрузка…</div>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}
+
 function AdminPanel() {
   const { isAdmin } = useAuth();
   const utils = trpc.useUtils();
@@ -675,6 +749,7 @@ function AdminPanel() {
         )}
 
         {isAdmin && <HolidayHeroToggle />}
+        {isAdmin && <NewsletterPanel />}
 
         <Tabs value={tab} onValueChange={setTab}>
           <TabsList className="mb-6 flex-wrap">

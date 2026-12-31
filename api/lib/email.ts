@@ -11,9 +11,17 @@ interface SendEmailParams {
   to: string;
   subject: string;
   html: string;
+  /** Текстовая версия письма (для почтовиков без HTML и против спам-фильтров). */
+  text?: string;
+  /** Куда уходят ответы на письмо (у сайта нет своего ящика — ставим mail.ru). */
+  replyTo?: string;
+  /** Доп. заголовки, например List-Unsubscribe. */
+  headers?: Record<string, string>;
+  /** Имя отправителя; по умолчанию «AI Настойка». */
+  fromName?: string;
 }
 
-export async function sendEmail({ to, subject, html }: SendEmailParams): Promise<boolean> {
+export async function sendEmail({ to, subject, html, text, replyTo, headers, fromName }: SendEmailParams): Promise<boolean> {
   if (!RESEND_API_KEY) {
     console.warn("[email] RESEND_API_KEY not set, skipping email to", to);
     return false;
@@ -27,10 +35,13 @@ export async function sendEmail({ to, subject, html }: SendEmailParams): Promise
         Authorization: `Bearer ${RESEND_API_KEY}`,
       },
       body: JSON.stringify({
-        from: `AI Настойка <${FROM_EMAIL}>`,
+        from: `${fromName ?? "AI Настойка"} <${FROM_EMAIL}>`,
         to: [to],
         subject,
         html,
+        ...(text ? { text } : {}),
+        ...(replyTo ? { reply_to: replyTo } : {}),
+        ...(headers ? { headers } : {}),
       }),
     });
 
