@@ -239,6 +239,7 @@ function NewsletterPanel() {
   const utils = trpc.useUtils();
   const [showPreview, setShowPreview] = useState(false);
   const [msg, setMsg] = useState("");
+  const [testEmail, setTestEmail] = useState("");
   const info = trpc.newsletter.info.useQuery(undefined, { refetchInterval: (q) => (q.state.data?.running ? 2000 : false) });
   const preview = trpc.newsletter.preview.useQuery(undefined, { enabled: showPreview });
   const test = trpc.newsletter.sendTest.useMutation({
@@ -271,12 +272,22 @@ function NewsletterPanel() {
           "Загрузка…"
         )}
       </div>
-      <div className="mt-3 flex flex-wrap gap-2">
+      <div className="mt-3 flex flex-wrap items-center gap-2">
+        <input
+          type="email"
+          value={testEmail}
+          onChange={(e) => setTestEmail(e.target.value)}
+          placeholder="Куда отправить тест (пусто — на почту вашего аккаунта)"
+          className="min-w-0 flex-1 rounded-lg px-3 py-2 text-sm"
+          style={{ background: "var(--surface)", border: "1px solid var(--border)", color: "var(--text-primary)", minWidth: 240 }}
+        />
+      </div>
+      <div className="mt-2 flex flex-wrap gap-2">
         <button type="button" className={btn} style={{ background: "var(--surface)", border: "1px solid var(--border)", color: "var(--text-primary)" }} onClick={() => setShowPreview((v) => !v)}>
           {showPreview ? "Скрыть предпросмотр" : "Предпросмотр письма"}
         </button>
-        <button type="button" className={btn} style={{ background: "var(--surface)", border: "1px solid var(--border)", color: "var(--text-primary)" }} disabled={test.isPending} onClick={() => { setMsg(""); test.mutate(); }}>
-          {test.isPending ? "Отправляю…" : "Отправить тест мне"}
+        <button type="button" className={btn} style={{ background: "var(--surface)", border: "1px solid var(--border)", color: "var(--text-primary)" }} disabled={test.isPending} onClick={() => { setMsg(""); test.mutate({ email: testEmail.trim() || undefined }); }}>
+          {test.isPending ? "Отправляю…" : "Отправить тест"}
         </button>
         <button
           type="button"
