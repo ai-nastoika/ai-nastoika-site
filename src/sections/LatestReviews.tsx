@@ -43,12 +43,12 @@ export default function LatestReviews() {
           </p>
         </div>
 
-        <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
           {items.map((r) => (
             <Link
               key={r.id}
               to={`/recipe/${r.recipeSlug}`}
-              className="group flex gap-3 rounded-2xl p-3 transition-all hover:shadow-lg hover:-translate-y-0.5"
+              className="group flex min-w-0 gap-3 rounded-2xl p-3 transition-all hover:shadow-lg hover:-translate-y-0.5"
               style={{ background: "var(--bg-card)", border: "1px solid var(--border)" }}
             >
               <img
@@ -60,8 +60,8 @@ export default function LatestReviews() {
                 className="h-16 w-16 shrink-0 rounded-xl object-cover"
               />
               <div className="min-w-0 flex-1">
-                <div className="flex items-start justify-between gap-2">
-                  <div className="truncate font-semibold group-hover:underline" style={{ color: "var(--text-primary)", fontFamily: "var(--font-body)" }}>
+                <div className="flex min-w-0 items-start justify-between gap-2">
+                  <div className="min-w-0 truncate font-semibold group-hover:underline" style={{ color: "var(--text-primary)", fontFamily: "var(--font-body)" }}>
                     {r.recipeTitle}
                   </div>
                   <span className="shrink-0" title={RATING_LABELS[r.rating]} style={{ color: RATING_COLORS[r.rating] }}>
@@ -77,6 +77,7 @@ export default function LatestReviews() {
                     WebkitLineClamp: 2,
                     WebkitBoxOrient: "vertical",
                     overflow: "hidden",
+                    overflowWrap: "anywhere",
                   }}
                 >
                   «{r.text}»
